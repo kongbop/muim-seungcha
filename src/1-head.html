@@ -62,6 +62,7 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .trip li.done::after{background:var(--amber);border-color:var(--amber)}
 .trip li.now::after{border-color:var(--cream)}
 .trip li.last::after{border-radius:4px}
+.trip li.dk{background:#05080E;box-shadow:0 0 0 1px #3D5478} /* 터널이 있는 구간 */
 .trip p{flex:0 1 auto;font-size:14px;line-height:1.35;color:var(--dim)}
 .trip b{color:var(--cream);font-size:15px;margin-right:4px}
 .fare{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:center}
@@ -137,7 +138,7 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .plate tbody th svg{width:24px;height:24px;display:inline-block;vertical-align:middle}
 .plate tbody th span{margin-left:6px}
 .plate .sym tbody th span{display:none}
-.plate .up{color:#F9CF84}.plate .down{color:#FFB3A1}
+.plate .later{font-size:13px;color:#B9D3CB}.plate .up{color:#F9CF84}.plate .down{color:#FFB3A1}
 .plate dl{margin-top:8px;padding-top:7px;border-top:1px solid #2F6A60;font-size:14px}
 .plate dl div{display:flex;justify-content:space-between;gap:6px;padding:1px 0}
 .plate dt{color:#C6DCD5}
@@ -155,6 +156,7 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .sheet header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .have{flex:none;display:flex;align-items:center;gap:7px;padding:3px 13px 3px 5px;border-radius:21px;background:#22344F}
 .have svg{width:32px;height:32px}.have b{font-size:24px;line-height:1}
+.sheet .call{flex:none;min-height:46px;padding:4px 13px;font-size:15px}
 .sheet footer{display:flex;gap:10px;margin-top:auto;padding-top:4px}
 .sheet footer .btn{flex:1}
 .picks{display:grid;gap:9px}.picks:focus{outline:0}
@@ -170,6 +172,8 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .tag h3 small{font-weight:500;font-size:13px;color:#544A36;white-space:nowrap}
 .tag p{font-size:15px;line-height:1.35;margin-top:2px}
 .tag .pre{font-size:14px;color:#1F5C4F;font-weight:700}
+.pre :is(b,span){margin-right:7px}.pre span{white-space:nowrap}.pre b{color:#8A3F0C}.rider .pre b{color:var(--amber)}
+.tag h3 i{font-style:normal}
 .tag .btn{min-height:50px;padding:5px 12px;font-size:15px;background:#26334A;color:var(--cream)}
 .tag.sold{opacity:.4}
 .tag.r-r{background:#F4E3B4}.tag.r-l{background:#F6C97B}
@@ -379,6 +383,9 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
   .rider{grid-template-columns:72px minmax(0,1fr)}.rider svg{width:72px;height:72px}
   .slip{padding:12px 16px 21px}
   .sheet{gap:8px}.picks{gap:7px}.slip .last svg{width:38px;height:38px}
+  .tag h3 i{display:none}
+  .tight .win{height:66px}.tight .say{top:3px;bottom:auto;left:3px;right:52px;max-width:none}.tight{gap:5px!important}
+  .tight .tag{padding-block:5px}.tight .picks{gap:5px}.tight .sheet{gap:6px}.tight .rider{padding-block:5px}.tight .rider svg{height:62px}.tight .rider q,.tight[data-phase=cart] .lead{display:none}.tight .sheet h2{font-size:20px}
 }
 /* 세로가 짧은 휴대폰(앱 안의 화면): 선반까지 한눈에 들어오게 창을 낮추고, 차장의 말은 행선지판 위에 겹친다 */
 @media (max-width:679px) and (min-height:541px) and (max-height:770px){
