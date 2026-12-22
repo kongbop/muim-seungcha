@@ -1,0 +1,11 @@
+
+/* ===== 홈 화면 앱: 노치와 홈 막대를 피하고, 오프라인 안내를 붙인다 ===== */
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+body{height:auto;min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+#app{width:100%}
+dialog{inset:var(--sat) var(--sar) var(--sab) var(--sal);width:min(560px,calc(100vw - 24px - var(--sal) - var(--sar)));max-height:calc(100dvh - 24px - var(--sat) - var(--sab))}
+.offline{min-height:52px;display:grid;align-items:center}.offline[hidden]{display:none}
+.offline p{font-size:14px;line-height:1.45;color:var(--dim);text-align:center}
+.todo{display:grid;gap:12px;counter-reset:s}
+.todo li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;counter-increment:s}
+.todo li::before{content:counter(s);height:28px;display:grid;place-items:center;border-radius:6px;font:700 16px/1 var(--sign);background:linear-gradient(#2E333B 48%,#07080B 48% 53%,#1E2127 53%)}
