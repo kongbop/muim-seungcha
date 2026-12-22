@@ -1,0 +1,35 @@
+{
+  "name": "무임승차",
+  "short_name": "무임승차",
+  "description": "표 없이 탄 야간열차에서 표시판을 넘겨 토큰을 모으고, 역마다 오르는 운임을 내며 종점까지 가는 1인용 게임",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F1B2D",
+  "theme_color": "#0F1B2D",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
