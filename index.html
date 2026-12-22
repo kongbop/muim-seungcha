@@ -56,6 +56,7 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .ico{position:absolute;top:6px;right:8px;width:44px;height:44px;padding:9px;border:0;border-radius:12px;background:rgba(10,15,24,.78);color:var(--cream)}
 .say{position:absolute;left:8px;right:8px;bottom:6px;display:flex;width:fit-content;max-width:calc(100% - 20px);align-items:center;gap:8px;padding:3px 14px 3px 4px;border-radius:22px 12px 12px 22px;background:rgba(9,14,23,.9);transition:opacity .5s}
 .say.off{opacity:0}
+.say.aside{max-width:calc(100% - 62px)!important}
 .win.low .say{left:calc(12px + var(--sx,0px));right:60px;max-width:none}
 .say span{flex:none}
 .say svg{width:34px;height:34px;border-radius:50%;background:#3E5679}
@@ -195,9 +196,9 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .tag.eaten{background:#1E3A36;color:#CFE3DB}.tag.eaten .pic{color:#A5C7BE}.tag.eaten p{grid-column:2/-1}
 /* 변종: 색 이름표와 테두리 */
 .va-gold{--v:#F6C544;--vi:#2A1E04}.va-lucky{--v:#7CC26A;--vi:#0E2408}.va-inked{--v:#C2412A;--vi:#FFF3E8}.va-quick{--v:#4E8FCB;--vi:#06182A}.va-sticky{--v:#D97BA6;--vi:#2E0A1B}.va-giant{--v:#7A5BBE;--vi:#FFFDF6}.va-stained{--v:#4B4256;--vi:#F3E9D2}.va-feather{--v:#F7F4EC;--vi:#26221B}
-.vt{display:inline-block;margin-right:7px;padding:0 8px;border-radius:9px;background:var(--v);color:var(--vi);box-shadow:0 0 0 1px rgba(38,34,27,.35);font-size:13px;font-weight:700;line-height:19px;white-space:nowrap}
+.vt{display:inline-block;margin-right:3px;padding:0 8px;border-radius:9px;background:var(--v);color:var(--vi);box-shadow:0 0 0 1px rgba(38,34,27,.35);font-size:13px;font-weight:700;line-height:19px;white-space:nowrap}
 .tag.va{box-shadow:inset 0 0 0 3px var(--v),0 0 0 1px rgba(38,34,27,.45)}.vn{font-size:15px;line-height:1.35}
-.slot.va .pic{box-shadow:0 0 0 2px var(--c),0 0 0 5px var(--v)}
+.slot.va .pic{box-shadow:inset 0 0 0 2px var(--c),0 0 0 3px var(--v)}
 /* 승차권 */
 .ticket{position:relative;display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);width:100%;padding:0;border:0;text-align:left;border-radius:12px;overflow:hidden;background:var(--paper);color:var(--ink)}
 .ticket canvas{width:100%;height:100%;min-height:112px;display:block}
@@ -282,13 +283,13 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .slots{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;padding-bottom:9px;
   background:linear-gradient(#E8BE7C,#A97B3C) 0 100%/100% 9px no-repeat}
 .slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:78px;padding:4px 2px 5px;border:0;border-radius:10px 10px 0 0;background:none;text-align:center;font-size:14px;line-height:1.2;touch-action:pan-y}
-.slot .pic{padding:4px;box-shadow:0 0 0 2px var(--c)}
-.slot .pic svg{width:42px;height:42px}
-.slot b{font-weight:500}
+.slot .pic{position:relative;padding:4px;box-shadow:0 0 0 2px var(--c)}
+.slot .pic>svg{width:42px;height:42px}
+.slot b{position:relative;font-weight:500}
 .slot em[data-n="2"]{--w:36px}.slot em[data-n="3"]{--w:48px}
 .slot em{position:absolute;top:0;left:min(50% + 10px,100% - var(--w,24px));padding:0 5px;border-radius:9px;background:var(--ink);color:#F6C544;font-style:normal;font-size:13px;line-height:18px;letter-spacing:-1px}
 /* 버튼 수하물의 충전 표시와 남은 횟수 */
-.slot u{position:absolute;right:max(2px,calc(50% - 27px));top:34px;min-width:20px;height:20px;border-radius:10px;text-decoration:none;background:var(--ink);color:#8C97A8;font-size:13px;line-height:20px;box-shadow:0 0 0 1px rgba(243,233,210,.35)}
+.slot u{position:absolute;right:-5px;bottom:-3px;min-width:20px;height:20px;border-radius:10px;text-decoration:none;background:var(--ink);color:#8C97A8;font-size:13px;line-height:20px;box-shadow:0 0 0 1px rgba(243,233,210,.35)}
 .slot .ch{display:grid;place-items:center}.slot .ch svg{width:14px;height:14px}.slot .ch.on{background:#E0523A;color:#FFF6E3}
 .slot .left{padding:0 5px;color:var(--cream)}
 .slot.empty{border:2px dashed #35776B;border-bottom:0;justify-content:center;color:#A5C7BE;cursor:default;font-size:13px}
@@ -303,7 +304,7 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .pass{display:grid;grid-template-columns:66px minmax(0,1fr);width:100%;padding:0;border:0;border-radius:11px;overflow:hidden;text-align:left;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.35}
 .pass .stub{display:grid;place-items:center;background:#24364F;border-right:3px dashed #B49D6C}.pass .stub svg{width:46px;height:46px}
 .pass>span:last-child{padding:9px 13px 10px}
-.pass b{display:block;font-size:17px;line-height:1.3}.pass em{display:block;margin-top:2px;font-style:normal;font-size:14px;color:#544A36}
+.pass b{display:block;font-size:17px;line-height:1.3}.pass b.vt{display:inline-block;font-size:13px;line-height:19px}.pass em{display:block;margin-top:2px;font-style:normal;font-size:14px;color:#544A36}
 .pass em.no{color:#A8301A;font-weight:700}.pass em.ok{color:#1F5C4F;font-weight:700}
 .pass.on{box-shadow:0 0 0 3px var(--amber)}
 .pass.lock{background:#14223A;color:var(--dim)}.pass.lock .stub{background:#101C30;border-color:#33486A}.pass.lock .stub svg{opacity:.4}.pass.lock b{color:#C9D3E0}.pass.lock em{color:#F2C36B}
@@ -403,11 +404,11 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
   .acts.has{grid-template-columns:auto minmax(0,1fr) minmax(0,1.300fr)}.call{min-width:56px}.call svg{width:36px;height:36px}
   .slots{gap:4px}.slots.two{grid-template-columns:repeat(var(--h),minmax(0,1fr));row-gap:3px}
   .slot b{display:none}
-  .slot{min-height:52px;padding:4px 0 5px}.slot .pic{padding:3px}.slot .pic svg{width:36px;height:36px}
+  .slot{min-height:52px;padding:4px 0 5px}.slot .pic{padding:3px}.slot .pic>svg{width:36px;height:36px}
   .slot em{left:auto;right:0;padding:0 4px}.slots.many em[data-n="1"]{display:none}
   .deep[data-mode=play] .trip{display:none}.deep[data-mode=play] .win{height:78px}.deep[data-mode=play] .say{top:3px;bottom:auto;left:3px;right:52px;max-width:none}
   .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button{min-height:44px}
-  .slot u{top:auto;bottom:2px;right:0;min-width:18px;height:18px;line-height:18px}
+  .slot u{min-width:18px;height:18px;line-height:18px}
   .tag.snack{padding:4px 9px}.tag.snack .pic{padding:3px}.tag.snack .pic svg{width:34px;height:34px}.tag.snack .btn{min-height:44px}.tag.snack h3 small{display:none}
   .slots.many em{font-size:0}.slots.many em::before{content:"★" attr(data-n);font-size:13px;letter-spacing:0}
   .ask{grid-template-columns:84px minmax(0,1fr)}.ask>svg{width:84px;height:84px}
@@ -419,7 +420,7 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
   .tight .win{height:66px}.tight .say{top:2px;bottom:auto;left:3px;right:52px;max-width:none;min-height:0;padding-block:2px}.tight .say p{font-size:13px;line-height:1.24}.tight{gap:5px!important}
   .tight .tag{padding-block:5px}.tight .picks{gap:5px}.tight .sheet{gap:6px}.tight .rider{padding-block:5px}.tight .rider svg{height:62px}.tight .rider q,.tight[data-phase=cart] .lead{display:none}.tight .sheet h2{font-size:20px}
   .tight .slip{padding:9px 16px 19px}.tight .slip h2{margin-bottom:3px}.tight .slip dl div{padding:1px 0}.tight .slip .tot{margin-top:3px;padding-top:5px}.tight .slip .tot dd{font-size:24px}
-  .tightest[data-phase=cart] .sheet header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tighter .trip{display:none}.tighter .rider svg{height:54px}.tighter .rider{padding-block:3px}.tighter .tag p,.tighter .tag .pre{line-height:1.28;margin-top:1px}.tighter .sheet footer .btn{min-height:46px}
+  .tightest[data-phase=cart] .sheet header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tighter .trip{display:none}.tighter .rider svg{height:54px}.tighter .rider{padding-block:3px}.tighter .tag p,.tighter .tag .pre{line-height:1.28;margin-top:1px}.tighter .tag:not(.snack){padding-left:25px}.tighter .tag::before{left:7px;width:11px;height:11px;margin-top:-6px;box-shadow:0 0 0 2px #BFA877}.tighter .tag p{font-size:14px}.tighter .tag .pre{font-size:13px}.tighter .sheet footer .btn{min-height:46px}
 }
 /* 넓은 창에서 옆 표가 길어 넘칠 때 */
 .dense .plate{padding:7px 12px 8px}.dense .plate h2{margin-bottom:0}.dense .plate h2~h2{margin-top:6px}.dense .plate table{font-size:14px}.dense .plate :is(th,td){padding:0;line-height:1.56}.dense .plate tbody th svg{width:20px;height:20px}.dense .plate dl{margin-top:4px;padding-top:4px;font-size:13px}.dense .plate dl div{padding:0;line-height:1.36}.dense .riders{gap:4px;min-height:32px}.dense .riders svg{width:30px;height:30px}
@@ -436,13 +437,18 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
   #app{gap:5px}.rack{margin-top:0;padding-top:3px;padding-bottom:5px}.trip{margin:-3px 0}[data-mode=under] .trip{margin:0 0 3px}
   :is([data-phase=over],[data-phase=end]) .slip{padding:11px 16px 20px}:is([data-phase=over],[data-phase=end]) .slip dl div{padding:2px 0}[data-mode=under] .center{gap:10px}
 }
+/* 주소창까지 보이는 짧은 휴대폰 화면 */
+@media (max-width:679px) and (min-height:541px) and (max-height:705px){
+  :is(.deep,#app)[data-mode=play] .win{height:66px}
+  [data-mode=play] .say{top:2px;min-height:0;padding-block:2px}[data-mode=play] .say p{font-size:13px;line-height:1.24}
+}
 /* 낮은 노트북 창: 선반까지 한 화면에 들어오게 전체를 촘촘하게 */
 @media (min-width:680px) and (min-height:541px) and (max-height:729px){
   #app{padding-top:8px;gap:6px}
   .win{height:62px;border-width:4px;border-radius:14px}.dest{top:6px}.ico{top:4px}.win .say{bottom:6px}
   .plate{padding:6px 12px 7px}.plate h2{margin-bottom:0}.plate h2~h2{margin-top:5px}.plate table{font-size:14px}.plate :is(th,td){padding:0;line-height:1.62}.plate tbody th svg{width:20px;height:20px}.plate dl{margin-top:3px;padding-top:3px;font-size:13px}.plate dl div{padding:0}.riders svg{width:32px;height:32px}
   .play{gap:8px}.meter{height:42px}.meter b{font-size:22px}.holds{margin-top:5px}.holds button{height:36px}
-  .rack{margin-top:0;padding-top:4px;padding-bottom:7px}.rh{gap:3px}.rack .st svg{width:26px;height:26px}.sets{min-height:24px}.slots{padding-bottom:7px;background-size:100% 7px}.slot{min-height:60px;padding:2px 2px 3px;gap:1px}.slot .pic{padding:3px}.slot .pic svg{width:34px;height:34px}
+  .rack{margin-top:0;padding-top:4px;padding-bottom:7px}.rh{gap:3px}.rack .st svg{width:26px;height:26px}.sets{min-height:24px}.slots{padding-bottom:7px;background-size:100% 7px}.slot{min-height:60px;padding:2px 2px 3px;gap:1px}.slot .pic{padding:3px}.slot .pic>svg{width:34px;height:34px}
   .sheet{gap:7px}.sheet h2{font-size:20px}.sheet .lead{margin-top:1px;font-size:14px}.picks{gap:6px}.sheet footer{padding-top:0}
   .tag{padding-block:5px}.tag .pic svg{width:36px;height:36px}.tag button.pic{padding-top:2px}.tag .btn{min-height:46px}
   .rider{padding:5px 8px;grid-template-columns:76px minmax(0,1fr)}.rider svg{width:76px;height:68px}.rider :is(h3,p){line-height:1.25}.rider q{margin-top:0;line-height:1.3}
@@ -541,7 +547,7 @@ const CONFIG = {
   startStamps: 5, slots: 7, maxSlots: 10,
   flips: 7, minFlips: 3, rounds: 3, holds: 2, darkLimit: 5,
   interest: 0.10, loopInterestCap: 0.3, // 순환선(9구간부터)의 이자는 라운드마다 운임의 30%까지. 없으면 이자만으로 끝없이 버틴다.
-  stampPerRound: 1, stampPerStation: 2, leftoverPerStamp: 2, stampPerSkippedRound: 3, stampAlone: 2,
+  stampPerRound: 1, stampPerStation: 2, leftoverPerStamp: 2, leftoverMax: 5, stampPerSkippedRound: 3, stampAlone: 2,
   rerollCost: 1, rerollStep: 3, callStep: 2, // 카트는 한 번에 3번 넘게 부르면, 손님은 뒤쪽 역으로 갈수록 비싸진다
   darkFrom: 4, tunnelBase: 1, tunnelStep: 0.5, // 터널은 이 구간부터 나온다. 그 앞은 짐을 갖추는 구간
   cartSize: 3, cartFit: 1, cartOwn: 0.35, snack: true, varChance: 0.13, varFrom: 2, // 진열: 어울리는 것 한 자리, 가끔 가진 것(★) 한 자리, 나머지는 아무거나, 그리고 간식 한 자리
@@ -551,7 +557,7 @@ const CONFIG = {
   oldFares: [30, 80, 180, 340, 650, 1200, 2200, 4000], // 선반이 5칸이던 때 시작한 판은 그때의 운임으로 끝까지 간다
   difficulty: { easy: 0.8, normal: 1, hard: 1.25 },
   rarity: { c: 55, u: 32, r: 11, l: 2 },
-  setNeed: 3, setBig: 5, manyRings: 3, stampCellCap: 3, ringCap: 30,
+  setNeed: 3, setBig: 5, manyRings: 3, stampCellCap: 3, sparkCellCap: 3, flipCap: 99, ringCap: 30,
   fit: { own: 1, mate: 2, set: 3, tag: 0.3, clash: 0.3 }
 };
 
@@ -590,36 +596,36 @@ const pct = x => Math.round(x * 100) + '%';
 const eul = n => (n.charCodeAt(n.length - 1) - 0xAC00) % 28 ? '이' : '가';
 const ITEMS = [
   // ---------- 먹거리
-  { id: 'net', sym: TANG, n: '귤 한 망', t: 'food', r: 'c', p: 2, v: [1, 2, 4], k: ['TANG:v', 'num'], d: v => `귤과 달걀의 그림값 +${v}`, f: (s, v) => { s.v[TANG] += v; s.v[EGG] += v; } },
+  { id: 'net', sym: TANG, n: '귤 한 망', t: 'food', r: 'c', p: 2, v: [1, 3, 5], k: ['TANG:v', 'num'], d: v => `귤과 달걀의 그림값 +${v}`, f: (s, v) => { s.v[TANG] += v; s.v[EGG] += v; } },
   { id: 'eggs', sym: TANG, n: '삶은 달걀', t: 'food', r: 'c', p: 2, v: [1, 2, 4], k: ['TANG:v', 'num'], d: v => `달걀의 그림값 +${v}, 더 자주 나온다 (+5)`, f: (s, v, c) => { s.v[EGG] += v; s.w[EGG] += 5 * c.k; } },
   { id: 'noodle', n: '가락국수 한 그릇', s: '가락국수', t: 'food', r: 'c', p: 3, v: [4, 7, 11], k: ['first', 'num'], l: ['short'], d: v => `라운드의 첫 넘기기 점수 ×${v}`, f: (s, v) => { s.first *= v; } },
   { id: 'soda', n: '병 사이다', t: 'food', r: 'c', p: 3, v: [3, 5, 8], k: ['last', 'num'], l: ['last'], d: v => `라운드의 마지막 넘기기 점수 ×${v}`, f: (s, v) => { s.last *= v; } },
-  { id: 'tea', n: '식은 보리차', t: 'food', r: 'c', p: 2, v: [4, 7, 11], k: ['luck', 'num'], d: v => `바로 앞 넘기기가 꽝이면 이번 행운 +${v}`, f: (s, v) => { s.tea += v; } },
+  { id: 'tea', n: '식은 보리차', t: 'food', r: 'c', p: 2, v: [4, 7, 11], k: ['luck', 'num'], d: v => `꽝이 난 바로 다음 넘기기에 행운 +${v}`, f: (s, v) => { s.tea += v; } },
   { id: 'candy', n: '누룽지 사탕', t: 'food', r: 'u', p: 4, v: [2, 4, 6], k: ['luck', 'num'], d: v => `행운 +${v}`, f: (s, v) => { s.luck += v; } },
-  { id: 'caramel', n: '캐러멜 한 갑', s: '캐러멜', t: 'food', r: 'c', p: 2, v: [3, 5, 7], uses: 20, k: ['luck', 'num'], d: v => `행운 +${v}. 넘길 때마다 하나씩 먹어 20번이면 없어진다`, f: (s, v, c) => { s.luck += v; s.eat.push(c.x); } },
-  { id: 'chili', n: '고추과자', t: 'food', r: 'c', p: 2, v: [6, 9, 13], uses: 12, k: ['odds', 'num'], d: v => `25% 확률로 그 넘기기에 행운 +${v}. 12번 먹으면 없어진다`, f: (s, v, c) => { s.rand.push({ id: 'chili', p: 0.25, luck: v, x: c.x }); } },
-  { id: 'peas', n: '완두 튀김', t: 'food', r: 'c', p: 2, v: [8, 14, 24], uses: v => v, k: ['odds'], d: v => `25% 확률로 넘기기 +1. ${v}번 먹으면 없어진다`, f: (s, v, c) => { s.rand.push({ id: 'peas', p: 0.25, flip: 1, x: c.x }); } },
+  { id: 'caramel', n: '캐러멜 한 갑', s: '캐러멜', t: 'food', r: 'c', p: 2, v: [3, 5, 7], uses: 20, k: ['luck', 'num'], d: v => `행운 +${v}. 넘길 때마다 하나씩 먹어 20번이면 없어진다`, f: (s, v, c) => { s.luck += v; if (!c.copy) s.eat.push(c.x); } },
+  { id: 'chili', n: '고추과자', t: 'food', r: 'c', p: 2, v: [6, 9, 13], uses: 12, k: ['odds', 'num'], d: v => `25% 확률로 그 넘기기에 행운 +${v}. 12번 먹으면 없어진다`, f: (s, v, c) => { s.rand.push({ id: 'chili', p: 0.25, luck: v, x: c.copy ? null : c.x }); } },
+  { id: 'peas', n: '완두 튀김', t: 'food', r: 'c', p: 2, v: [8, 14, 24], uses: v => v, k: ['odds'], d: v => `25% 확률로 넘기기 +1. ${v}번 먹으면 없어진다`, f: (s, v, c) => { s.rand.push({ id: 'peas', p: 0.25, flip: 1, x: c.copy ? null : c.x }); } },
   { id: 'walnut', n: '호두과자 봉지', s: '호두과자', t: 'food', r: 'c', p: 3, v: [2, 4, 6], k: ['num'], d: v => `역에 도착할 때 스탬프 +${v}`, f: (s, v) => { s.walnut += v; } },
-  { id: 'coffee', n: '캔커피', t: 'food', r: 'u', p: 4, v: [2, 3, 5], k: ['num'], d: v => `라운드당 넘기기 +${v}`, f: (s, v) => { s.flips += v; } },
+  { id: 'coffee', n: '캔커피', t: 'food', r: 'u', p: 4, v: [3, 5, 8], k: ['num'], d: v => `라운드당 넘기기 +${v}`, f: (s, v) => { s.flips += v; } },
   { id: 'potato', n: '군고구마', t: 'food', r: 'u', p: 4, v: [0.5, 0.9, 1.4], k: ['num'], d: v => `꽝이 날 때마다 그 라운드의 전체 배수 +${v}`, f: (s, v) => { s.dud += v; } },
   { id: 'squid', n: '마른오징어', t: 'food', r: 'u', p: 4, v: [0.1, 0.2, 0.3], k: ['num'], d: v => `넘길 때마다 그 라운드의 전체 배수 +${v}`, f: (s, v) => { s.chew += v; } },
   { id: 'gimbap', n: '김밥 한 줄', s: '김밥', t: 'food', r: 'u', p: 3, v: [2, 3, 5], k: ['num'], d: v => `4칸 이상 이어진 모양의 점수 ×${v}`, f: (s, v) => { s.long *= v; } },
   { id: 'icebar', n: '얼음과자', t: 'food', r: 'u', p: 3, v: [0.8, 1.3, 2], melt: 0.1, k: ['num'], d: v => `전체 배수 +${v}. 라운드가 끝날 때마다 0.1씩 녹는다`, f: (s, v, c) => { s.bonus += Math.max(0, v - 0.1 * (c.x.n || 0)); } },
   { id: 'starcandy', sym: MOON, n: '별사탕', t: 'food', r: 'u', p: 3, v: [5, 10, 17], k: ['MOON:v', 'num'], d: v => `초승달의 그림값 +${v}, 더 자주 나온다 (+3)`, f: (s, v, c) => { s.v[MOON] += v; s.w[MOON] += 3 * c.k; } },
-  { id: 'popper', n: '뻥튀기', t: 'food', r: 'r', p: 5, v: [2, 2.5, 3], from: 2, l: ['ring', 'luck'], d: v => `한 번에 3번 이상 울리면 그 라운드 동안 모든 그림값 ×${v}`, f: (s, v) => { s.popper = Math.max(s.popper, v); } },
+  { id: 'popper', n: '뻥튀기', t: 'food', r: 'r', p: 5, v: [2, 2.5, 3], from: 2, k: ['num'], l: ['ring', 'luck'], d: v => `한 번에 3번 이상 울리면 그 라운드 동안 모든 그림값 ×${v}`, f: (s, v) => { s.popper *= v; } },
   { id: 'lunch', n: '기차 도시락', s: '도시락', t: 'food', r: 'r', p: 5, v: [0.25, 0.4, 0.65], k: ['num'], d: v => `선반의 먹거리 1개마다 전체 배수 +${v}`, f: (s, v, c) => { s.bonus += v * c.tags.food; } },
   { id: 'thermos', n: '보온병', t: 'food', r: 'r', p: 6, v: [2, 3, 4], l: ['num'], d: v => `바로 양옆 칸에 있는 먹거리의 숫자를 ${v}배로` },
   // ---------- 빛
   { id: 'reading', n: '독서등', t: 'light', r: 'c', p: 3, v: [1.3, 1.6, 2], d: v => `터널이 없는 넘기기의 점수 ×${v}`, f: (s, v) => { s.clear *= v; } },
   { id: 'torch', dark: true, n: '손전등', t: 'light', r: 'c', p: 3, v: [2, 3, 4], l: ['tunnel'], d: v => `정전 한도 +${v}`, f: (s, v) => { s.limit += v; } },
   { id: 'candle', dark: true, n: '양초 한 토막', s: '양초', t: 'light', r: 'c', p: 2, v: [1, 2, 4], uses: v => v, d: v => `정전되는 순간 대신 타서 막아 준다. ${v}번 막으면 없어진다`, f: (s, v, c) => { s.candle.push(c.x); } },
-  { id: 'oil', sym: LAMP, n: '등유 한 통', t: 'light', r: 'u', p: 4, v: [3, 6, 9], k: ['LAMP:v'], d: v => `등불의 그림값 ×${v}`, f: (s, v) => { s.vm[LAMP] *= v; } },
+  { id: 'oil', sym: LAMP, n: '등유 한 통', t: 'light', r: 'u', p: 4, v: [3, 4.5, 6], k: ['LAMP:v'], d: v => `등불의 그림값 ×${v}`, f: (s, v) => { s.vm[LAMP] *= v; } },
   { id: 'postcard', sym: LAMP, n: '등대 엽서', t: 'light', r: 'u', p: 4, v: [9, 15, 21], k: ['LAMP:w'], d: v => `등불의 그림값 +1, 더 자주 나온다 (+${v})`, f: (s, v) => { s.v[LAMP] += 1; s.w[LAMP] += v; } },
   { id: 'stars', sym: MOON, n: '별자리 지도', t: 'light', r: 'u', p: 4, v: [10, 16, 23], k: ['MOON:w'], d: v => `초승달이 더 자주 나온다 (+${v})`, f: (s, v) => { s.w[MOON] += v; } },
   { id: 'glow', dark: true, n: '야광 스티커', t: 'light', r: 'u', p: 4, v: [0.3, 0.6, 1], d: v => `이번 라운드에 나온 터널 1칸마다 전체 배수 +${v}`, f: (s, v) => { s.glow += v; } },
   { id: 'bulbs', n: '꼬마전구', t: 'light', r: 'u', p: 4, v: [2, 3, 4.5], l: ['luck'], d: v => `서로 다른 그림 2가지 이상으로 점수가 나면 그 점수 ×${v}`, f: (s, v) => { s.mixed *= v; } },
-  { id: 'goldleaf', n: '금박지', t: 'light', r: 'u', p: 4, v: [4, 7, 11], from: 2, k: ['odds'], d: v => `모든 그림이 ${v}% 확률로 금빛 칸이 된다`, f: (s, v) => { s.cell.gold += v / 100; } },
-  { id: 'fireflies', n: '반딧불이 병', t: 'light', r: 'u', p: 3, v: [8, 13, 20], from: 2, k: ['odds'], l: ['btn'], d: v => `모든 그림이 ${v}% 확률로 전지 칸이 된다`, f: (s, v) => { s.cell.spark += v / 100; } },
+  { id: 'goldleaf', n: '금박지', t: 'light', r: 'u', p: 4, v: [5, 9, 14], from: 2, k: ['odds'], d: v => `칸마다 ${v}% 확률로 금빛 칸(점수 +100%)이 된다`, f: (s, v) => { s.cell.gold += v / 100; } },
+  { id: 'fireflies', n: '반딧불이 병', t: 'light', r: 'u', p: 3, v: [8, 13, 20], from: 2, k: ['odds'], l: ['btn'], d: v => `칸마다 ${v}% 확률로 전지 칸(버튼 1개 충전)이 된다`, f: (s, v) => { s.cell.spark += v / 100; } },
   { id: 'window', n: '이중 창문', t: 'light', r: 'u', p: 4, v: [2, 3, 5], from: 2, k: ['last', 'ring'], l: ['last'], d: v => `라운드의 마지막 넘기기에 난 모양이 ${v}번 더 울린다`, f: (s, v) => { s.ring.last += v; } },
   { id: 'warmsig', n: '주황 신호등', t: 'light', r: 'r', p: 5, v: [1, 2, 3], from: 2, btn: 'sec', k: ['btn', 'ring'], d: v => `버튼: 이번 라운드 동안 귤, 달걀, 등불, 가방 모양이 ${v}번 더 울린다`, use: (run, v) => { run.rd.fx.warm += v; } },
   { id: 'coolsig', n: '파란 신호등', t: 'light', r: 'r', p: 5, v: [2, 3, 5], from: 2, btn: 'sec', k: ['btn', 'ring'], d: v => `버튼: 이번 라운드 동안 우산, 시계, 초승달 모양이 ${v}번 더 울린다`, use: (run, v) => { run.rd.fx.cool += v; } },
@@ -633,22 +639,22 @@ const ITEMS = [
   { id: 'whistle', n: '호루라기', t: 'tool', r: 'c', p: 2, v: [5, 8, 12], btn: 'round', k: ['btn', 'luck'], d: v => `버튼: 다음 넘기기에 행운 +${v}`, use: (run, v) => { run.rd.fx.luck += v; } },
   { id: 'umbrella', sym: UMB, n: '비닐우산', t: 'tool', r: 'u', p: 4, v: [1, 2, 4], k: ['UMB:v'], d: v => `우산으로 점수가 난 라운드가 끝날 때마다 우산 그림값 +${v}`, f: (s, v) => { s.umbGain += v; } },
   { id: 'boots', sym: UMB, n: '노란 장화', t: 'tool', r: 'u', p: 4, v: [7, 12, 18], k: ['UMB:w'], d: v => `우산의 그림값 +2, 더 자주 나온다 (+${v})`, f: (s, v) => { s.v[UMB] += 2; s.w[UMB] += v; } },
-  { id: 'key', sym: CLOCK, n: '태엽 열쇠', t: 'tool', r: 'u', p: 4, v: [8, 14, 20], k: ['CLOCK:w'], d: v => `시계가 더 자주 나온다 (+${v}). 시계로 점수가 나면 넘기기 +1 (라운드당 3번)`, f: (s, v) => { s.w[CLOCK] += v; s.key += 3; } },
+  { id: 'key', sym: CLOCK, n: '태엽 열쇠', t: 'tool', r: 'u', p: 4, v: [11, 18, 26], k: ['CLOCK:w'], d: v => `시계가 더 자주 나온다 (+${v}). 시계로 점수가 나면 넘기기 +1 (라운드당 3번)`, f: (s, v) => { s.w[CLOCK] += v; s.key += 3; } },
   { id: 'pocket', sym: CLOCK, n: '회중시계', t: 'tool', r: 'u', p: 4, v: [6, 12, 20], k: ['CLOCK:v'], d: v => `시계의 그림값 +${v}, 더 자주 나온다 (+4)`, f: (s, v) => { s.v[CLOCK] += v; s.w[CLOCK] += 4; } },
   { id: 'weight', n: '문진', t: 'tool', r: 'u', p: 4, v: [2, 3, 5], l: ['hold', 'vert'], d: v => `붙잡은 열의 칸이 들어간 모양의 점수 ×${v}`, f: (s, v) => { s.weight *= v; } },
   { id: 'recorder', n: '녹음기', t: 'tool', r: 'u', p: 5, v: [1, 2, 3], from: 2, k: ['ring'], l: ['hold', 'vert'], d: v => `붙잡은 열의 칸이 들어간 모양이 ${v}번 더 울린다`, f: (s, v) => { s.ring.held += v; } },
   { id: 'smallbell', n: '작은 종', t: 'tool', r: 'u', p: 5, v: [1, 2, 3], from: 2, k: ['ring', 'vert'], l: ['hold', 'vert'], d: v => `세로줄이 ${v}번 더 울린다`, f: (s, v) => { s.ring.v += v; } },
-  { id: 'bell', n: '비상벨', t: 'tool', r: 'u', p: 3, v: [3, 5, 8], btn: 'sec', k: ['btn'], d: v => `버튼: 이번 라운드의 넘기기 +${v}`, use: (run, v) => { run.rd.left += v; } },
-  { id: 'dynamo', n: '손 발전기', t: 'tool', r: 'u', p: 3, v: [1, 2, 4], from: 2, l: ['btn'], d: v => `라운드가 끝날 때마다 버튼 수하물 ${v}개를 충전한다`, f: (s, v) => { s.dynamo += v; } },
-  { id: 'punch', n: '개표 가위', t: 'tool', r: 'u', p: 4, v: [1, 1.5, 2], from: 2, k: ['odds'], d: (v, x) => `수하물을 살 때마다 도장 칸이 나올 확률 +${v}%p (지금 ${Math.min(15, 3 + v * ((x && x.n) || 0))}%, 15%까지)`, f: (s, v, c) => { s.cell.stamp += Math.min(15, 3 + v * (c.x.n || 0)) / 100; } },
+  { id: 'bell', n: '비상벨', t: 'tool', r: 'u', p: 3, v: [4, 6, 9], btn: 'sec', k: ['btn'], d: v => `버튼: 이번 라운드의 넘기기 +${v}`, use: (run, v) => { moreFlips(run.rd, v); } },
+  { id: 'dynamo', n: '손 발전기', t: 'tool', r: 'u', p: 3, v: [1, 2, 4], from: 2, l: ['btn'], d: v => `라운드가 끝날 때마다 다 쓴 버튼 수하물 ${v}개를 충전한다`, f: (s, v) => { s.dynamo += v; } },
+  { id: 'punch', n: '개표 가위', t: 'tool', r: 'u', p: 4, v: [1, 1.5, 2], from: 2, k: ['odds'], d: (v, x) => `수하물을 살 때마다 도장 칸(스탬프 +1)이 나올 확률 +${v}%p (지금 ${Math.min(15, 3 + v * ((x && x.n) || 0))}%, 15%까지)`, f: (s, v, c) => { s.cell.stamp += Math.min(15, 3 + v * (c.x.n || 0)) / 100; } },
   { id: 'coupler', n: '연결기', t: 'tool', r: 'r', p: 6, v: [2, 3, 5], l: ['ring', 'luck'], d: v => `한 번에 3번 이상 울리면 그 점수 ×${v}`, f: (s, v) => { s.coupler *= v; } },
   { id: 'loupe', n: '돋보기', t: 'tool', r: 'r', p: 6, v: [2, 3, 4], d: v => `모양이 하나만 나오면 그 점수 ×${v}`, f: (s, v) => { s.single *= v; } },
   { id: 'conch', n: '메아리 소라', t: 'tool', r: 'r', p: 6, v: [1, 2, 3], from: 2, k: ['ring'], d: v => `넘길 때마다 점수가 가장 큰 모양이 ${v}번 더 울린다`, f: (s, v) => { s.ring.best += v; } },
   { id: 'bigswitch', n: '큰 스위치', t: 'tool', r: 'r', p: 5, v: [1, 2, 3], from: 2, l: ['btn'], d: v => `호출 버튼을 누르면 버튼 수하물이 ${v}번 더 작동한다`, f: (s, v) => { s.big += v; } },
   { id: 'hammer', n: '비상 망치', t: 'tool', r: 'r', p: 6, v: [1, 2, 3], d: v => `운임이 모자라면 지갑을 비우고 통과한다 (${v}번)` },
-  { id: 'carbon', n: '먹지', t: 'tool', r: 'r', p: 7, v: [1], max: 1, from: 2, d: () => '바로 오른쪽 수하물과 같은 효과를 한 번 더 낸다 (버튼 수하물은 안 된다)' },
+  { id: 'carbon', n: '먹지', t: 'tool', r: 'r', p: 7, v: [1], max: 1, from: 2, d: () => '바로 오른쪽 수하물과 같은 효과를 한 번 더 낸다 (버튼 수하물은 안 됨)' },
   // ---------- 잡동사니
-  { id: 'bottle', n: '빈 병', t: 'junk', r: 'c', p: 2, v: [2, 5, 12], d: v => `꽝이 날 때마다 토큰 +${v}`, f: (s, v) => { s.bottle += v; } },
+  { id: 'bottle', n: '빈 병', t: 'junk', r: 'c', p: 2, v: [3, 8, 20], d: v => `꽝이 날 때마다 토큰 +${v}`, f: (s, v) => { s.bottle += v; } },
   { id: 'frame', n: '네모난 액자', t: 'junk', r: 'c', p: 3, v: [4, 8, 13], k: ['block'], l: ['block', 'luck'], d: v => `2×2 묶음 배수 +${v}`, f: (s, v) => { s.add.b += v; } },
   { id: 'emptybag', n: '텅 빈 가방', t: 'junk', r: 'c', p: 3, v: [0.1, 0.17, 0.27], d: v => `선반의 빈 칸 1개마다 전체 배수 +${v}`, f: (s, v, c) => { s.bonus += v * Math.max(0, c.run.slots - usedSlots(c.run)); } },
   { id: 'button', n: '행운 단추', t: 'junk', r: 'c', p: 3, v: [5, 8, 12], k: ['last'], l: ['last'], d: v => `라운드의 마지막 넘기기에 행운 +${v}`, f: (s, v) => { s.lastLuck += v; } },
@@ -659,7 +665,7 @@ const ITEMS = [
   { id: 'twins', n: '쌍둥이 인형', t: 'junk', r: 'u', p: 4, v: [2, 4, 7], k: ['block'], l: ['block', 'luck'], d: v => `2×2 묶음 배수 +${v}. 2×2로 점수가 나면 넘기기 +1 (라운드당 3번)`, f: (s, v) => { s.add.b += v; s.twin += 3; } },
   { id: 'tamb', n: '탬버린', t: 'junk', r: 'u', p: 4, v: [1, 2, 3], from: 2, k: ['ring', 'block'], l: ['block', 'luck'], d: v => `2×2 묶음이 ${v}번 더 울린다`, f: (s, v) => { s.ring.b += v; } },
   { id: 'nametag', sym: BAG, n: '가방 이름표', s: '이름표', t: 'junk', r: 'u', p: 4, v: [5, 10, 18], k: ['BAG:v'], d: v => `가방의 그림값 +${v}, 더 자주 나온다 (+3)`, f: (s, v) => { s.v[BAG] += v; s.w[BAG] += 3; } },
-  { id: 'sticker', sym: BAG, n: '여행사 스티커', t: 'junk', r: 'u', p: 5, v: [6, 10, 15], k: ['BAG:w'], d: v => `가방이 더 자주 나온다 (+${v}). 가방으로 점수가 난 라운드가 끝나면 스탬프 +1`, f: (s, v) => { s.w[BAG] += v; s.sticker = true; } },
+  { id: 'sticker', sym: BAG, n: '여행사 스티커', t: 'junk', r: 'u', p: 5, v: [6, 10, 15], k: ['BAG:w'], d: v => `가방이 더 자주 나온다 (+${v}). 가방으로 점수가 난 라운드가 끝나면 스탬프 +1`, f: (s, v) => { s.w[BAG] += v; s.sticker++; } },
   { id: 'bank', n: '양철 저금통', t: 'junk', r: 'u', p: 4, v: [0.1, 0.2, 0.35], k: ['money'], l: ['money'], d: v => `이자율 +${pct(v)}p`, f: (s, v) => { s.interest += v; } },
   { id: 'icepurse', n: '얼음 지갑', t: 'junk', r: 'u', p: 3, v: [0.2, 0.32, 0.46], melt: 0.02, k: ['money'], l: ['money'], d: v => `이자율 +${pct(v)}p. 라운드가 끝날 때마다 2%p씩 녹는다`, f: (s, v, c) => { s.interest += Math.max(0, v - 0.02 * (c.x.n || 0)); } },
   { id: 'safe', n: '금고 열쇠', t: 'junk', r: 'u', p: 4, v: [1, 2, 3], from: 2, k: ['money'], l: ['ring', 'luck', 'money'], d: v => `한 번에 3번 이상 울리면 지갑의 이자를 바로 한 번 더 받는다 (라운드당 ${v}번)`, f: (s, v) => { s.safe += v; } },
@@ -669,7 +675,7 @@ const ITEMS = [
   { id: 'beads', n: '구슬 꿰미', t: 'junk', r: 'u', p: 4, v: [0.2, 0.35, 0.55], l: ['luck'], d: v => `점수가 이어질 때마다 전체 배수 +${v}. 꽝이 나거나 라운드가 끝나면 0`, f: (s, v) => { s.beads += v; } },
   { id: 'ribbon', n: '네 색 리본', t: 'junk', r: 'u', p: 4, v: [0.6, 1, 1.6], d: v => `네 묶음의 수하물이 모두 있으면 전체 배수 +${v}`, f: (s, v, c) => { if (Object.values(c.tags).every(n => n > 0)) s.bonus += v; } },
   { id: 'ink', n: '번진 잉크', t: 'junk', r: 'u', p: 4, v: [1, 2, 3], from: 2, l: ['ring', 'luck'], d: v => `한 번에 3번 이상 울리면 그 라운드 동안 모든 모양의 배수 +${v}`, f: (s, v) => { s.ink += v; } },
-  { id: 'echosticker', n: '메아리 스티커', t: 'junk', r: 'u', p: 4, v: [4, 7, 11], from: 2, k: ['odds', 'ring'], d: v => `모든 그림이 ${v}% 확률로 메아리 칸이 된다`, f: (s, v) => { s.cell.echo += v / 100; } },
+  { id: 'echosticker', n: '메아리 스티커', t: 'junk', r: 'u', p: 4, v: [5, 9, 14], from: 2, k: ['odds', 'ring'], d: v => `칸마다 ${v}% 확률로 메아리 칸(한 번 더 울림)이 된다`, f: (s, v) => { s.cell.echo += v / 100; } },
   { id: 'trunk', n: '무거운 트렁크', s: '트렁크', t: 'junk', r: 'u', p: 3, v: [0.6, 1, 1.6], bad: true, d: v => `전체 배수 +${v}. 대신 라운드당 붙잡기 -1`, f: (s, v) => { s.bonus += v; s.holds -= 1; } },
   { id: 'blackbag', n: '검은 봉투', t: 'junk', r: 'r', p: 4, v: [0.9, 1.5, 2.3], bad: true, d: v => `전체 배수 +${v}. 대신 이자가 없다`, f: (s, v) => { s.bonus += v; s.noInterest = true; } },
   { id: 'stopclock', n: '멈춘 시계', t: 'junk', r: 'r', p: 6, v: [1.5, 1.9, 2.4], bad: true, k: ['short'], d: v => `모든 점수 ×${v}. 대신 라운드당 넘기기 -2`, f: (s, v) => { s.all *= v; s.flips -= 2; } },
@@ -681,7 +687,7 @@ const ITEMS = [
     const y = SYMBOLS[i], sym = i === EGG ? TANG : i, g = sym === TANG ? 'TANG' : key;
     return [
       { id: 'post_' + y.id, sym, n: y.n + ' 우표', t, r: 'u', p: 3, v: [3, 4, 6], btn: 'sec', k: ['btn', g + ':w'], art: ['post', y.id], d: v => `버튼: 이번 판 내내 ${y.n}${eul(y.n)} 더 자주 나온다 (+${v})`, use: (run, v) => { permOf(run).w[i] += v; } },
-      { id: 'gold_' + y.id, sym, n: '금빛 ' + y.n, t, r: 'u', p: 3, v: [20, 32, 48], from: 2, k: ['odds', g + ':g'], art: ['gold', y.id], d: v => `${y.n}${eul(y.n)} ${v}% 확률로 금빛 칸이 된다`, f: (s, v) => { s.cell.sym[i] += v / 100; } }
+      { id: 'gold_' + y.id, sym, n: '금빛 ' + y.n, t, r: 'u', p: 3, v: [20, 32, 48], from: 2, k: t === 'food' ? ['odds', 'num', g + ':g'] : ['odds', g + ':g'], art: ['gold', y.id], d: v => `${y.n}${eul(y.n)} ${v}% 확률로 금빛 칸(점수 +100%)이 된다`, f: (s, v) => { s.cell.sym[i] += v / 100; } }
     ];
   })
 ];
@@ -703,6 +709,8 @@ const VARS = {
 const canVary = (id, va) => !VARS[va].k || !!(ITEM[id].f || ITEM[id].use) && !ITEM[id].max && id !== 'mirror' && id !== 'shades'; // 키울 숫자가 없는 것은 숫자 변종이 안 된다
 function rollVar(run, id) { const list = Object.keys(VARS).filter(k => canVary(id, k)); let x = rnd(run) * list.reduce((a, k) => a + VARS[k].w, 0), i = 0; while (i < list.length - 1 && (x -= VARS[list[i]].w) >= 0) i++; return list[i]; }
 const powerOf = (x, lv = x.lv) => { const k = x.va && VARS[x.va] && VARS[x.va].k, v = valueAt(x.id, lv); return !k ? v : ITEM[x.id].v.every(Number.isInteger) ? Math.ceil(v * k - 1e-9) : Math.round(v * k * 100) / 100; }; // ★과 변종까지 넣은 값. 횟수처럼 정수인 것은 올림
+const canCopy = x => !!x && !!ITEM[x.id].f && x.id !== 'candle' && x.id !== 'mirror'; // 먹지가 베낄 수 있는 것. 버튼으로 쓰는 것, 양초와 손거울처럼 둘이 되어도 똑같은 것은 안 된다
+const warmAt = (shelf, i) => ITEM[shelf[i].id].t !== 'food' ? 1 : [shelf[i - 1], shelf[i + 1]].reduce((k, y) => y && y.id === 'thermos' ? k * valueAt('thermos', y.lv) : k, 1); // 보온병 옆 먹거리의 숫자가 몇 배가 되는지
 const usedSlots = run => run.shelf.filter(x => x.va !== 'feather').length;
 
 // 간식: 선반에 올리지 않고 사는 자리에서 먹는다. 카트에 늘 하나씩 나온다. ok가 있으면 그때만 나온다
@@ -713,14 +721,14 @@ const SNACKS = [
   { id: 'jelly', n: '과일 젤리', p: 1, d: '이번 라운드에 붙잡기 +3', use: run => { buffOf(run).holds += 3; } },
   { id: 'bun', n: '찐빵', p: 1, d: '이번 라운드의 첫 넘기기 점수 ×3', use: run => { buffOf(run).first *= 3; } },
   { id: 'drop', n: '눈깔사탕', p: 1, d: '이번 라운드에 전체 배수 +0.5', use: run => { buffOf(run).bonus += 0.5; } },
-  { id: 'goldcandy', n: '금박 사탕', p: 2, d: '이번 라운드에 모든 그림이 12% 확률로 금빛 칸이 된다', use: run => { buffOf(run).gold += 0.12; } },
+  { id: 'goldcandy', n: '금박 사탕', p: 2, d: '이번 라운드에 칸마다 12% 확률로 금빛 칸(점수 +100%)이 된다', say: '이번 라운드에 금빛 칸이 12% 확률로 나옵니다.', use: run => { buffOf(run).gold += 0.12; } },
   { id: 'gum', dark: true, n: '졸음 껌', p: 1, d: '이번 라운드에 정전 한도 +2', use: run => { buffOf(run).limit += 2; } },
   { id: 'dalgona', n: '달고나 뽑기', p: 1, d: '절반의 확률로 스탬프 3개', use: run => { const ok = rnd(run) < 0.5; if (ok) run.stamps += 3; return ok ? '뽑기에 성공해 스탬프 3개를 받았습니다.' : '달고나가 부러졌습니다.'; } },
-  { id: 'coupon', n: '스탬프 쿠폰', p: 2, d: '다음 역에 도착하면 스탬프 5개', use: run => { run.coupon = (run.coupon || 0) + 5; } },
+  { id: 'coupon', n: '스탬프 쿠폰', p: 2, d: '다음 역에 도착하면 스탬프 5개', say: '다음 역에 도착하면 스탬프 5개를 드립니다.', use: run => { run.coupon = (run.coupon || 0) + 5; } },
   { id: 'choco', n: '초콜릿 동전', p: 3, d: '이번 운임의 20%를 토큰으로 바로 받는다', use: run => { const n = Math.ceil(fareFor(run) * 0.2); run.wallet += n; return `지갑에 ${n}토큰을 넣었습니다.`; } },
-  { id: 'flyer', n: '할인 전단', p: 1, d: '다음 카트의 수하물 값이 모두 1씩 싸진다', use: run => { run.saleNext = 1; } },
-  { id: 'battery', n: '건전지', p: 1, d: '버튼 수하물을 모두 충전한다', ok: run => run.shelf.some(x => ITEM[x.id].btn && !x.ch), use: run => { for (const x of run.shelf) if (ITEM[x.id].btn) x.ch = 1; } },
-  { id: 'cloth', n: '넓은 보자기', p: 5, d: '선반 +1칸', ok: run => run.slots < CONFIG.maxSlots && usedSlots(run) >= run.slots - 1, use: run => { run.slots = Math.min(CONFIG.maxSlots, run.slots + 1); } }
+  { id: 'flyer', n: '할인 전단', p: 1, d: '다음 카트의 수하물 값이 모두 1씩 싸진다', say: '다음 카트에서는 수하물 값을 모두 1씩 깎아 드립니다.', use: run => { run.saleNext = 1; } },
+  { id: 'battery', n: '건전지', p: 1, d: '버튼 수하물을 모두 충전한다', say: '버튼 수하물을 모두 충전했습니다.', ok: run => run.shelf.some(x => ITEM[x.id].btn && !x.ch), use: run => { for (const x of run.shelf) if (ITEM[x.id].btn) x.ch = 1; } },
+  { id: 'cloth', n: '넓은 보자기', p: 5, d: '선반 +1칸', say: '선반이 한 칸 늘었습니다.', ok: run => run.slots < CONFIG.maxSlots && usedSlots(run) >= run.slots - 1, use: run => { run.slots = Math.min(CONFIG.maxSlots, run.slots + 1); } }
 ];
 const SNACK = Object.fromEntries(SNACKS.map(x => [x.id, x]));
 
@@ -738,7 +746,7 @@ const COMPS = [
   { id: 'coach', n: '체조 선생', d: '3칸으로 이어진 줄의 배수 +1', q: '허리 펴고, 하나 둘 셋!', f: (s, n) => { s.small += n; } },
   { id: 'carpenter', n: '줄자 든 목수', d: '4칸 이상 이어진 모양의 배수 +3', q: '길이는 길수록 좋은 법이지요.', f: (s, n) => { s.large += 3 * n; } },
   { id: 'singer', k: ['ring'], n: '떠돌이 악사', d: '라운드의 첫 넘기기에 난 모양이 두 번 더 울린다', q: '첫 소절은 세 번 부르는 겁니다.', f: (s, n) => { s.ring.first += 2 * n; } },
-  { id: 'goldsmith', k: ['odds'], n: '금 세공사', d: '모든 그림이 4% 확률로 금빛 칸이 된다', q: '조금만 문지르면 빛이 나요.', f: (s, n) => { s.cell.gold += 0.04 * n; } },
+  { id: 'goldsmith', k: ['odds'], n: '금 세공사', d: '칸마다 4% 확률로 금빛 칸(점수 +100%)이 된다', q: '조금만 문지르면 빛이 나요.', f: (s, n) => { s.cell.gold += 0.04 * n; } },
   { id: 'banker', k: ['money'], n: '은행원', d: '이자율 +10%p', q: '티끌도 매일 모으면 산입니다.', f: (s, n) => { s.interest += 0.1 * n; } },
   { id: 'cheer', n: '응원단장', d: '전체 배수 +0.4', q: '할 수 있다! 조용히, 할 수 있다.', f: (s, n) => { s.bonus += 0.4 * n; } },
   { id: 'electrician', l: ['btn'], n: '전기 기사', d: '버튼 수하물이 라운드마다 모두 충전된다', q: '두꺼비집부터 봅시다.', ok: run => !run.comps.electrician && run.shelf.some(x => ITEM[x.id].btn), f: s => { s.charge = true; } },
@@ -751,8 +759,8 @@ const COMPS = [
   { id: 'hasty', k: ['short'], n: '성급한 여행자', d: '모든 줄과 2×2의 배수 +1, 대신 라운드당 넘기기 -2', q: '다음 역 아직이에요? 빨리 갑시다!', risk: true, f: (s, n) => { for (const k of 'hvdb') s.add[k] += n; s.flips -= 2 * n; } },
   { id: 'shadow', evil: true, k: ['tunnel'], n: '그림자 손님', d: '전체 배수 +1, 대신 터널이 더 자주 나온다 (+1)', q: '……옆에 앉아도 되지?', risk: true, f: (s, n) => { s.bonus += n; s.tunnel += n; } },
   { id: 'gambler', evil: true, n: '노름꾼', d: '지갑의 토큰이 두 배, 대신 스탬프를 모두 잃는다', q: '한 판만 더 하지. 딱 한 판.', risk: true, once: true, on: run => { run.wallet *= 2; run.stamps = 0; } },
-  { id: 'tout', evil: true, n: '암표상', d: '스탬프가 두 배(30개까지), 대신 지갑이 0이 된다', q: '도장이라면 얼마든지 있어.', risk: true, once: true, on: run => { run.stamps += Math.min(30, run.stamps); run.wallet = 0; } },
-  { id: 'junkman', evil: true, n: '고물 장수', d: '무작위 수하물 2개를 그냥 준다, 대신 스탬프를 모두 잃는다', q: '어디서 났는지는 묻지 말고.', risk: true, once: true, ok: run => usedSlots(run) < run.slots, on: run => { run.stamps = 0; const pool = ITEMS.filter(i => !owned(run, i.id) && inPlay(run, i, run.sec + 1)); for (let k = 0; k < 2 && usedSlots(run) < run.slots && pool.length; k++) place(run, pool.splice(rint(run, pool.length), 1)[0].id); } },
+  { id: 'tout', evil: true, n: '암표상', d: '스탬프가 두 배(최대 +30), 대신 지갑이 0이 된다', q: '도장이라면 얼마든지 있어.', risk: true, once: true, on: run => { run.stamps += Math.min(30, run.stamps); run.wallet = 0; } },
+  { id: 'junkman', evil: true, n: '고물 장수', d: '무작위 수하물 2개를 그냥 준다, 대신 스탬프를 모두 잃는다', q: '어디서 났는지는 묻지 말고.', risk: true, once: true, ok: run => usedSlots(run) <= run.slots - 2, on: run => { run.stamps = 0; const pool = ITEMS.filter(i => !owned(run, i.id) && inPlay(run, i, run.sec + 1)); for (let k = 0; k < 2 && usedSlots(run) < run.slots && pool.length; k++) place(run, pool.splice(rint(run, pool.length), 1)[0].id); } },
   { id: 'timeman', evil: true, n: '시간 장수', d: '라운드당 넘기기 +3, 대신 이번 판 내내 운임 +12%', q: '시간은 돈이라고들 하더군.', risk: true, f: (s, n) => { s.flips += 3 * n; } },
   { id: 'fogman', evil: true, n: '안개 장수', d: '귤과 달걀이 절반만 나온다, 대신 선반의 수하물 하나가 사라진다', q: '안 보이면 없는 거나 같지.', risk: true, ok: run => run.shelf.length > 0, on: run => { run.shelf.splice(rint(run, run.shelf.length), 1); }, f: (s, n) => { s.wm[TANG] *= 0.5 ** n; s.wm[EGG] *= 0.5 ** n; } },
   { id: 'polisher', evil: true, n: '구두닦이', d: '선반의 수하물 하나가 ★★★이 된다, 대신 다음 구간의 라운드 -1', q: '반짝이게 해 줄게. 대신 좀 걸려.', risk: true, once: true, ok: run => run.shelf.some(x => x.lv < maxLv(x.id)), on: run => { const c = run.shelf.filter(x => x.lv < maxLv(x.id)), x = c[rint(run, c.length)]; x.lv = maxLv(x.id); fill(x); run.lessNext = 1; } }
@@ -787,7 +795,7 @@ const PASSES = [
   { id: 'vary', n: '수집가표', d: '변종이 3배 자주 나온다, 대신 카트를 다시 부르는 값 +1', how: '변종 수하물 3개를 싣고 역에 도착하기', vary: 3, reroll: 1 },
   { id: 'night', n: '심야 승차권', d: '전체 배수 +0.3, 대신 터널이 1구간부터 나오고 정전 한도 -1', how: '정전을 한 번도 겪지 않고 6번째 역에 도착하기', bonus: 0.3, limit: -1, darkFrom: 1 },
   { id: 'group', n: '단체표', d: '손님 한 명을 태우고 출발, 대신 라운드당 넘기기 -1', how: '6번째 역에 도착하기', guest: true, flips: -1 },
-  { id: 'echo', n: '메아리표', d: '모든 그림이 6% 확률로 메아리 칸이 된다, 대신 라운드당 넘기기 -1', how: '한 번에 10번 이상 울리기', echo: 0.06, flips: -1 },
+  { id: 'echo', n: '메아리표', d: '칸마다 6% 확률로 메아리 칸(한 번 더 울림)이 된다, 대신 라운드당 넘기기 -1', how: '한 번에 10번 이상 울리기', echo: 0.06, flips: -1 },
   { id: 'risky', n: '위험 승차권', d: '전체 배수 +0.5, 대신 역마다 위험한 손님만 찾아온다', how: '한 판에 위험한 손님을 3명 태우기', bonus: 0.5, evil: true },
   { id: 'sleeper', n: '침대칸표', d: '구간마다 라운드 +1, 대신 라운드당 넘기기 -2, 운임 +40%', how: '종점에 도착하기', rounds: 1, flips: -2, fare: 1.4 }
 ];
@@ -848,18 +856,17 @@ function calc(run, route = run.route) {
     bonus: p.bonus || 0, glow: 0, dud: 0, chew: 0, beads: 0, all: 1, add: { h: 0, v: 0, d: 0, b: 0 }, small: 0, large: 0,
     first: 1, last: 1, coupler: 1, single: 1, mixed: 1, clear: 1, weight: 1, long: 1,
     luck: p.luck || 0, tea: 0, pin: 0, lastLuck: 0, flips: CONFIG.flips + (p.flips || 0), holds: CONFIG.holds + (p.holds || 0), limit: CONFIG.darkLimit + (p.limit || 0),
-    interest: CONFIG.interest, noInterest: false, keep: 0, key: 0, wick: false, twin: 0, umbGain: 0, sticker: false, encore: 0, walnut: 0, bottle: 0,
+    interest: CONFIG.interest, noInterest: false, keep: 0, key: 0, wick: false, twin: 0, umbGain: 0, sticker: 0, encore: 0, walnut: 0, bottle: 0,
     ring: { best: 0, v: 0, b: 0, held: 0, first: 0, last: 0, warm: 0, cool: 0 }, cell: { gold: 0, sym: SYMBOLS.map(() => 0), stamp: 0, echo: p.echo || 0, spark: 0 }, odds: 1,
-    rand: [], eat: [], candle: [], popper: 1, ink: 0, safe: 0, badge: 0, big: 0, dynamo: 0, scale: 0, mirror: false, charge: false
+    rand: [], eat: [], candle: [], popper: 1, ink: 0, safe: 0, badge: 0, big: 0, dynamo: 0, scale: 0, mirror: false, charge: false, part: []
   };
   const riders = Object.values(run.comps).reduce((a, n) => a + n, 0);
-  const apply = (x, i) => { // 선반의 한 칸. 보온병 옆 먹거리는 숫자가 곱해진다
-    const it = ITEM[x.id]; if (!it.f) return; let k = 1;
-    if (it.t === 'food') for (const nb of [run.shelf[i - 1], run.shelf[i + 1]]) if (nb && nb.id === 'thermos') k *= valueAt('thermos', nb.lv);
-    it.f(s, powerOf(x) * k, { run, x, k, tags, riders });
+  const apply = (x, i, copy) => { // 선반의 한 칸. 보온병 옆 먹거리는 숫자가 곱해진다
+    const it = ITEM[x.id]; if (!it.f) return; const k = warmAt(run.shelf, i), was = s.bonus;
+    it.f(s, powerOf(x) * k, { run, x, k, tags, riders, copy }); s.part[i] = (s.part[i] || 0) + s.bonus - was; // part: 이 칸이 지금 전체 배수에 더하는 몫
   };
   for (const x of run.shelf) if (x.va && VARS[x.va] && VARS[x.va].f) VARS[x.va].f(s);
-  run.shelf.forEach((x, i) => { apply(x, i); if (x.id === 'carbon' && run.shelf[i + 1] && run.shelf[i + 1].id !== 'carbon') apply(run.shelf[i + 1], i + 1); }); // 먹지는 오른쪽 것을 한 번 더
+  run.shelf.forEach((x, i) => { apply(x, i); if (x.id === 'carbon' && canCopy(run.shelf[i + 1])) apply(run.shelf[i + 1], i + 1, true); }); // 먹지는 오른쪽 것을 한 번 더
   for (const id in run.comps) if (COMP[id] && COMP[id].f) COMP[id].f(s, run.comps[id]);
   const need = CONFIG.setNeed - (run.comps.tailor ? 1 : 0), bigNeed = CONFIG.setBig - (run.comps.tailor ? 1 : 0), lv = s.sets = {};
   for (const t in tags) lv[t] = tags[t] >= bigNeed ? 2 : tags[t] >= need ? 1 : 0;
@@ -979,10 +986,11 @@ const pityOf = run => run.miss >= CONFIG.pityFrom ? CONFIG.pityLuck + CONFIG.pit
 
 function openCart(run) { run.phase = 'cart'; run.sale = run.saleNext || 0; run.saleNext = 0; run.rolls = 0; run.offer = rollCart(run); run.snack = rollSnack(run); }
 const chargeAll = (run, every) => { for (const x of run.shelf) { const b = ITEM[x.id].btn; if (b && (every || b === 'round')) x.ch = 1; } };
+const moreFlips = (rd, n) => { rd.left += Math.max(0, Math.min(n, CONFIG.flipCap - rd.done - rd.left)); }; // 한 라운드에 넘길 수 있는 횟수에는 끝이 있다
 function startRound(run) {
   run.phase = 'flip';
   run.rd = { left: 0, holds: 0, hand: 0, gauge: 0, seen: 0, done: 0, key: 0, last: 0, umb: false, bag: false, black: false, lost: 0, cols: [], ice: -1, board: run.rd ? run.rd.board : null, mods: null, fx: { luck: 0, sym: 1, shape: 0, warm: 0, cool: 0 } };
-  const s = calc(run); chargeAll(run, s.charge); run.rd.left = s.flips; run.rd.holds = s.holds; if (run.route === 'snow') run.rd.ice = rint(run, CONFIG.cols);
+  const s = calc(run); chargeAll(run, s.charge); moreFlips(run.rd, s.flips); run.rd.holds = s.holds; if (run.route === 'snow') run.rd.ice = rint(run, CONFIG.cols);
 }
 // 라운드 안에서 쌓이는 전체 배수: 군고구마(꽝), 마른오징어(넘긴 횟수), 구슬 꿰미(이어진 점수)
 const roundMult = (rd, s, n = rd.done) => s.dud * (rd.duds || 0) + s.chew * n + s.beads * (rd.streak || 0);
@@ -990,7 +998,7 @@ const iceNow = rd => rd.ice >= 0 && rd.done >= 1 && rd.done < 3; // 2번째와 3
 const canHold = rd => rd.done >= 1 && rd.holds > 0 && !iceNow(rd);
 // 몇 번 쓰면 없어지는 것: 한 번 쓰고, 다 쓰면 선반에서 치운다
 function spend(run, x, ev) { if (!x || x.n == null) return; if (--x.n <= 0) { run.shelf = run.shelf.filter(y => y !== x); ev.gone.push(x.id); } }
-const chargeOne = run => { const x = run.shelf.find(y => ITEM[y.id].btn && !y.ch); if (x) x.ch = 1; return x; };
+const chargeOne = (run, sec) => { const a = run.shelf.filter(y => ITEM[y.id].btn && !y.ch), x = a.find(y => ITEM[y.id].btn === 'sec') || (sec ? null : a[0]); if (x) x.ch = 1; return x; }; // 구간마다 충전되는 버튼을 먼저. sec: 라운드마다 저절로 충전될 것은 건너뛴다
 
 // 넘기기 한 번. 기획서 7장의 순서 그대로.
 function flip(run, hold = -1) {
@@ -1001,7 +1009,7 @@ function flip(run, hold = -1) {
   const ev = { prev: rd.board, held, iced, first: rd.done === 0, black: false, pops: [], gone: [] };
   const pity = pityOf(run); let luck = s.luck + (run.miss > 0 ? s.tea : 0) + (held >= 0 && !iced ? s.pin : 0) + pity + fx.luck; fx.luck = 0;
   rd.left--; rd.done++; run.flips++;
-  for (const q of s.rand) if (rnd(run) < Math.min(1, q.p * s.odds)) { luck += q.luck || 0; rd.left += q.flip || 0; ev.pops.push(q.id); spend(run, q.x, ev); } // 확률로 터지는 것
+  for (const q of s.rand) if (rnd(run) < Math.min(1, q.p * s.odds)) { luck += q.luck || 0; moreFlips(rd, q.flip || 0); ev.pops.push(q.id); spend(run, q.x, ev); } // 확률로 터지는 것
   const last = rd.left === 0; if (last) luck += s.lastLuck; for (const x of s.eat) spend(run, x, ev);
   const board = drawBoard(run, s, luck, ev.prev, held), mods = drawCells(run, s, board, rd.mods, held); // 1) 뽑기 2) 행운, 특수 칸
   rd.board = board; rd.mods = mods;
@@ -1024,8 +1032,8 @@ function flip(run, hold = -1) {
   if (has(UMB)) rd.umb = true;
   if (has(BAG)) rd.bag = true;
   if (has(LAMP) && s.wick && rd.gauge > 0) { rd.gauge = 0; ev.wick = true; }
-  if (has(CLOCK) && rd.key < s.key) { rd.key++; rd.left++; ev.key = true; }
-  if (s.twin && (rd.twin || 0) < s.twin && sc.shapes.some(x => x.kind === 'b')) { rd.twin = (rd.twin || 0) + 1; rd.left++; ev.twin = true; }
+  if (has(CLOCK) && rd.key < s.key) { rd.key++; moreFlips(rd, 1); ev.key = true; }
+  if (s.twin && (rd.twin || 0) < s.twin && sc.shapes.some(x => x.kind === 'b')) { rd.twin = (rd.twin || 0) + 1; moreFlips(rd, 1); ev.twin = true; }
   if (sc.rings >= CONFIG.manyRings) {                                   // 8) 한 번에 여러 번 울렸을 때
     if (s.popper > fx.sym) { fx.sym = s.popper; ev.pops.push('popper'); }
     if (s.ink) { fx.shape += s.ink; ev.pops.push('ink'); }
@@ -1035,7 +1043,7 @@ function flip(run, hold = -1) {
   if (mods) { // 특수 칸은 점수가 난 모양에 들어 있을 때만
     const hit = [...new Set(sc.shapes.flatMap(x => x.cells))], n = Math.min(hit.filter(i => mods[i] === STAMP).length, CONFIG.stampCellCap - (rd.stamped || 0));
     if (n > 0) { rd.stamped = (rd.stamped || 0) + n; run.stamps += n; ev.stamps = n; }
-    for (const i of hit) if (mods[i] === SPARK) { const x = chargeOne(run); if (x) (ev.sparks = ev.sparks || []).push(x.id); }
+    for (const i of hit) if (mods[i] === SPARK && (rd.sparked || 0) < CONFIG.sparkCellCap) { const x = chargeOne(run); if (x) { rd.sparked = (rd.sparked || 0) + 1; (ev.sparks = ev.sparks || []).push(x.id); } } // 한도가 없으면 비상벨과 함께 끝없이 이어진다
   }
   rd.cols = sc.shapes.filter(x => x.kind === 'v').map(x => x.cells[0] % CONFIG.cols);
   if (sc.pay > run.best) { const x = sc.shapes.reduce((a, b) => b.pts > a.pts ? b : a), n = sc.shapes.length - 1; run.best = sc.pay; run.bestText = `${symName(x.sym)} ${shapeName(x)}${n ? ` 외 ${n}개` : ''}`; }
@@ -1063,7 +1071,7 @@ function blackoutChance(run, hold = -1) {
   let q = [1]; for (const k of cells) { const t = Array(need).fill(0); for (let i = 0; i < q.length && i < need; i++) { t[i] += q[i] * (1 - p); if (i + k < need) t[i + k] += q[i] * p; } q = t; }
   return Math.max(0, 1 - q.reduce((a, x) => a + x, 0));
 }
-const stopStamps = rd => rd.black ? 0 : Math.floor(rd.left / CONFIG.leftoverPerStamp);
+const stopStamps = rd => rd.black ? 0 : Math.min(CONFIG.leftoverMax, Math.floor(rd.left / CONFIG.leftoverPerStamp));
 
 function interestOn(run, w, s = calc(run)) { // 지갑에 w가 있을 때 붙는 이자. 순환선에서는 운임의 30%까지
   const n = Math.floor(w * s.interest + 1e-9), cap = run.sec > 8 ? Math.floor(fareFor(run) * CONFIG.loopInterestCap) : Infinity;
@@ -1078,11 +1086,11 @@ function settleOf(run, s = calc(run)) {
 }
 function endRound(run) { // 라운드 정산
   const rd = run.rd, s = calc(run), o = settleOf(run, s); run.wallet = o.wallet;
-  o.base = passOf(run).noRoundStamp ? 0 : CONFIG.stampPerRound; o.left = stopStamps(rd); o.sticker = rd.bag && s.sticker ? 1 : 0;
+  o.base = passOf(run).noRoundStamp ? 0 : CONFIG.stampPerRound; o.left = stopStamps(rd); o.sticker = rd.bag ? s.sticker : 0;
   run.stamps += o.base + o.left + o.sticker;
   o.umb = rd.umb ? s.umbGain : 0; run.umb += o.umb;
-  for (let k = 0; k < s.dynamo; k++) { const x = chargeOne(run); if (!x) break; (o.charged = o.charged || []).push(x.id); }
-  run.shelf = run.shelf.filter(x => { const m = ITEM[x.id].melt; if (!m) return true; x.n = (x.n || 0) + 1; if (powerOf(x) - m * x.n > 1e-9) return true; (o.gone = o.gone || []).push(x.id); return false; }); // 녹는 것
+  for (let k = 0; k < s.dynamo; k++) { const x = chargeOne(run, true); if (!x) break; (o.charged = o.charged || []).push(x.id); }
+  run.shelf = run.shelf.filter((x, i, a) => { const m = ITEM[x.id].melt; if (!m) return true; x.n = (x.n || 0) + 1; if (powerOf(x) * warmAt(a, i) - m * x.n > 1e-9) return true; (o.gone = o.gone || []).push(x.id); return false; }); // 녹는 것
   run.buff = null; run.round++; run.last = o; run.phase = 'settle';
   return o;
 }
@@ -1162,7 +1170,7 @@ function buy(run, id) {
 const snackPrice = run => passOf(run).snack || SNACK[run.snack].p; // 식당차표가 있으면 모두 1개
 const snackBlock = run => !run.snack ? 'sold' : run.stamps < snackPrice(run) ? 'stamps' : '';
 function eatSnack(run) { // 간식은 그 자리에서 먹는다. 돌려주는 글은 화면에 보여 줄 결과
-  if (snackBlock(run)) return null; const q = SNACK[run.snack]; run.stamps -= snackPrice(run); run.snack = null; run.ate = (run.ate || 0) + 1; return q.use(run) || q.d;
+  if (snackBlock(run)) return null; const q = SNACK[run.snack]; run.stamps -= snackPrice(run); run.snack = null; run.ate = (run.ate || 0) + 1; return q.use(run) || q.say || q.d;
 }
 const sellPrice = it => Math.floor(ITEM[it.id].p * it.lv / 2);
 const sold = run => { const m = calc(run).scale; if (m) permOf(run).mult += m; }; // 고물 저울
@@ -1171,7 +1179,7 @@ function sell(run, i) { const it = run.shelf[i]; if (!it) return 0; const p = se
 const canSwap = (run, i, id) => !!run.shelf[i] && !owned(run, id) && run.offer.includes(id) && run.stamps + sellPrice(run.shelf[i]) >= priceOf(run, id) && usedSlots(run) - (run.shelf[i].va !== 'feather') + (varOf(run, id) !== 'feather') <= run.slots;
 function swap(run, i, id) {
   if (!canSwap(run, i, id)) return false; const it = run.shelf[i];
-  run.stamps += sellPrice(it) - priceOf(run, id); run.shelf[i] = make(id, varOf(run, id)); if (it.id !== 'scale') sold(run);
+  run.stamps += sellPrice(it) - priceOf(run, id); run.shelf.splice(i, 1); sold(run); run.shelf.splice(i, 0, make(id, varOf(run, id))); // 먼저 팔고 그 자리에 올린다
   bought(run, id); return true;
 }
 const rollCost = run => CONFIG.rerollCost + (passOf(run).reroll || 0) + (CONFIG.rerollStep ? Math.floor((run.rolls || 0) / CONFIG.rerollStep) : 0);
@@ -1883,7 +1891,8 @@ const HINTS = {
 let sayTimer = 0;
 function say(t, hint) {
   if (LINES[t]) t = LINES[t][Math.floor(Math.random() * LINES[t].length)];
-  $('#sayText').textContent = glue(t); $('#say').className = 'say' + (hint ? ' hint' : '');
+  const q = $('#say'), g = $('#bSet'); $('#sayText').textContent = glue(t); q.className = 'say' + (hint ? ' hint' : '');
+  if (q.offsetTop < g.offsetTop + g.offsetHeight && q.offsetLeft + q.offsetWidth > g.offsetLeft) q.classList.add('aside'); // 말이 길어 설정 버튼에 닿으면 옆으로 비킨다
   clearTimeout(sayTimer); sayTimer = setTimeout(() => $('#say').classList.add('off'), hint ? 15000 : 7000);
 }
 function hint(k) { if (store.seen[k]) return false; store.seen[k] = 1; say(HINTS[k], true); return true; }
@@ -1947,10 +1956,10 @@ function drawPlay() {
     const f = ice && rd.ice === c, on = holdSel === c, good = ok && !busy && rd.cols.includes(c); b.className = f ? 'ice' : good ? 'good' : ''; b.disabled = !ok; b.setAttribute('aria-pressed', on); // good: 세로로 이어져 붙잡을 만한 열
     b.setAttribute('aria-label', f ? `${c + 1}열은 얼어 있음` : `${c + 1}열 붙잡기${good ? ', 세로로 이어진 열' : ''}`); b.innerHTML = svg(f ? ICON.ice : ICON.clip) + `<span class="n">${c + 1}</span>`;
   });
-  const more = Math.floor(left / CONFIG.leftoverPerStamp); // 도는 중에 버튼을 누르면 바로 결과를 보여 준다
+  const more = stopStamps({ left }); // 도는 중에 버튼을 누르면 바로 결과를 보여 준다
   $('#bFlip').innerHTML = `넘기기<small>${left > 0 ? `${left}번 남음` : '마지막'}</small>`; $('#bFlip').disabled = !busy && rd.left <= 0;
   const reach = canReach(); $('#bStop').classList.toggle('reach', reach); // 이자까지 더하면 지금 멈춰도 운임이 되는지
-  $('#bStop').innerHTML = `그만 넘기기<small>${!rd.done ? '한 번 넘긴 뒤에' : reach ? `운임 달성${more ? `, ${svg(ICON.stamp, 'mini', '스탬프')}+${more}` : ''}` : more ? `스탬프 +${more}` : '보너스 없음'}</small>`; $('#bStop').disabled = !rd.done;
+  $('#bStop').innerHTML = `그만 넘기기<small>${!rd.done ? '한 번 넘긴 뒤에' : reach ? `운임 달성${more ? `, ${svg(ICON.stamp, 'mini', '스탬프')}+${more}` : ''}` : more ? `스탬프 +${more}` : '보너스 없음'}</small>`; $('#bStop').disabled = !rd.done; delete $('#bStop').dataset.sure;
   const g = view ? view.gauge : rd.gauge, p = busy ? null : blackoutChance(run, holdSel), near = g >= s.limit - 1 && !rd.black && !s.candle.length;
   const btns = run.shelf.filter(x => ITEM[x.id].btn), on = view && view.on != null ? view.on : ready(run).length, call = $('#bCall'); call.hidden = !btns.length; $('#acts').classList.toggle('has', !!btns.length);
   if (btns.length) { call.disabled = busy || !on || rd.black; call.innerHTML = `${svg(ICON.button)}<small>호출 ${on}/${btns.length}</small>`; call.setAttribute('aria-label', `호출 버튼. 충전된 버튼 수하물 ${on}개`); }
@@ -1963,7 +1972,7 @@ function drawRack() {
   if (!run) return; const s = now(), cart = phase() === 'cart';
   const sets = Object.entries(TAGS).filter(([k]) => s.tags[k]), n = Math.max(run.slots + run.shelf.length - usedSlots(run), run.shelf.length), two = n > 8;
   const html = `<div class="rh"><p class="st">${svg(ICON.stamp, '', '스탬프')}스탬프 <b class="n">${run.stamps}</b></p>${sets.length ? `<button type="button" class="sets" data-act="sets" aria-label="세트 효과 보기">${sets.map(([k, t]) => { const lv = s.sets[k], goal = lv ? s.bigNeed : s.need; return `<span class="${lv === 2 ? 'on five' : lv ? 'on' : ''}" style="--c:var(--${k})"><em>${t.n}</em>${s.tags[k]}${lv === 2 ? '' : `<i>/${goal}</i>`}</span>`; }).join('')}</button>` : ''}<div class="peek"><button type="button" data-act="peek:tSym">그림표</button><button type="button" data-act="peek:tShp">모양표</button></div></div>
-  <div class="slots many${two ? ' two' : ''}" style="--n:${n};--h:${Math.ceil(n / 2)}">${Array.from({ length: n }, (_, i) => { const it = run.shelf[i]; if (!it) return `<div class="slot empty">빈 칸</div>`; const d = ITEM[it.id], va = VARS[it.va]; return `<button type="button" class="slot full${va ? ' va va-' + it.va : ''}" data-i="${i}" data-id="${it.id}" data-act="slot:${i}" style="--c:var(--${d.t})" aria-label="${va ? va.n + ' 변종 ' : ''}${d.n} ★${it.lv}, ${d.d(powerOf(it), it)}${d.btn ? (it.ch ? ', 충전됨' : ', 충전 안 됨') : ''}${d.uses ? `, ${it.n}번 남음` : ''}"><span class="pic">${svg(ITEM_ART[it.id])}</span><em data-n="${it.lv}">${'★'.repeat(it.lv)}</em>${d.btn ? `<u class="ch${it.ch ? ' on' : ''}">${svg(ICON.bolt)}</u>` : d.uses ? `<u class="left n">${it.n}</u>` : ''}<b>${d.s || d.n}</b></button>`; }).join('')}</div>`;
+  <div class="slots many${two ? ' two' : ''}" style="--n:${n};--h:${Math.ceil(n / 2)}">${Array.from({ length: n }, (_, i) => { const it = run.shelf[i]; if (!it) return `<div class="slot empty">빈 칸</div>`; const d = ITEM[it.id], va = VARS[it.va]; return `<button type="button" class="slot full${va ? ' va va-' + it.va : ''}" data-i="${i}" data-id="${it.id}" data-act="slot:${i}" style="--c:var(--${d.t})" aria-label="${va ? va.n + ' 변종 ' : ''}${d.n} ★${it.lv}, ${d.d(powerOf(it), it)}${d.btn ? (it.ch ? ', 충전됨' : ', 충전 안 됨') : ''}${d.uses ? `, ${it.n}번 남음` : ''}"><span class="pic">${svg(ITEM_ART[it.id])}${d.btn ? `<u class="ch${it.ch ? ' on' : ''}">${svg(ICON.bolt)}</u>` : d.uses ? `<u class="left n">${it.n}</u>` : ''}</span><em data-n="${it.lv}">${'★'.repeat(it.lv)}</em><b>${d.s || d.n}</b></button>`; }).join('')}</div>`;
   if (rack.shown !== html || rack.querySelector('.drag')) { rack.innerHTML = html; rack.shown = html; } rack.classList.toggle('cart', cart); app.classList.toggle('deep', two);
 }
 
@@ -1991,7 +2000,7 @@ const callFoot = () => `<footer><button class="btn alt" type="button" data-act="
 const riderList = () => `<div class="picks" tabindex="-1" data-focus>${run.offer.map(id => { const c = COMP[id]; return `<button class="rider${c.evil ? ' evil' : ''}" type="button" data-pick data-act="comp:${id}">${svg(COMP_ART[id])}<span><h3>${c.n}${c.risk ? '<small>위험</small>' : ''}${run.comps[id] && !c.once ? '<small style="color:var(--moss-t)">또 만남</small>' : ''}</h3><p>${c.d}</p>${compOdds(id)}<q>“${c.q}”</q></span></button>`; }).join('')}</div>`;
 const BUFF = { luck: v => `행운 +${v}`, flips: v => `넘기기 +${v}`, holds: v => `붙잡기 +${v}`, first: v => v > 1 ? `첫 넘기기 ×${v}` : '', bonus: v => `전체 배수 +${v}`, limit: v => `정전 한도 +${v}`, gold: v => `금빛 칸 ${Math.round(v * 100)}%` };
 const buffText = () => Object.entries(run.buff || {}).map(([k, v]) => v && BUFF[k] ? BUFF[k](k === 'gold' ? v : r1(v)) : '').filter(Boolean).join(', ');
-const descOf = x => ITEM[x.id].d(powerOf(x), x), vaTag = va => VARS[va] ? `<b class="vt va-${va}">${VARS[va].n}</b>` : '';
+const descOf = x => ITEM[x.id].d(powerOf(x), x), vaTag = va => VARS[va] ? `<b class="vt va-${va}">${VARS[va].n}</b> ` : '';
 const SHEETS = {
   title() {
     const s = store.run;
@@ -2065,7 +2074,7 @@ function fit() { const see = inner(); // 남는 높이에 맞춰 표시판 크�
   const others = [...app.children].filter(e => !e.classList.contains('cabin') && !(flat && e === rack) && e.offsetHeight > 2).reduce((a, e) => a + e.offsetHeight + 9, 16);
   app.classList.toggle('dense', !narrow && !flat && !under && others + Math.max($('#tSym').scrollHeight, $('#tShp').scrollHeight) > innerHeight); // 옆 표가 길어 넘치면 표만 촘촘하게
   const around = flat ? (under ? 34 : $('#rig').offsetHeight - Board.el.offsetHeight) : under ? 50 + sheet.offsetHeight : $('#play').offsetHeight - Board.el.offsetHeight;
-  const cw = Math.floor((Math.min(W, under ? (flat ? see.w * 0.46 - 20 : 460) : 640) - gap * 4) / 5), ch = clamp(Math.floor((see.h - others - around - gap * 3) / 4), flat || (under && see.h < 801) ? 36 : under || app.classList.contains('deep') ? 40 : 46, Math.floor(cw * 0.96));
+  const cw = Math.floor((Math.min(W, under ? (flat ? see.w * 0.46 - 20 : 460) : 640) - gap * 4) / 5), ch = clamp(Math.floor((see.h - others - around - gap * 3) / 4), flat || (under && see.h < 801) ? 36 : under || app.classList.contains('deep') || innerHeight < 706 ? 40 : 46, Math.floor(cw * 0.96));
   const w = Math.min(cw, Math.floor(ch * (narrow && !under ? 1.500 : 1.300))), rig = w * 5 + gap * 4 + 20; Board.size(w, ch, gap);
   if (app.dataset.mode === 'play') { app.style.setProperty('--rig', rig + 'px'); app.style.setProperty('--play', flat ? 'none' : Math.max(rig, narrow || $('#bCall').hidden ? 420 : 560) + 'px'); } else { app.style.removeProperty('--rig'); app.style.removeProperty('--play'); }
   if (!flat && (app.dataset.mode === 'over' || /over|end/.test(app.dataset.phase))) for (const c of narrow ? ['tight', 'tighter', 'tightest'] : ['tight']) if (document.documentElement.scrollHeight > innerHeight + 1) app.classList.add(c); // 한 화면을 넘칠 때만 촘촘하게
@@ -2084,11 +2093,15 @@ function ping(id) { // 선반의 수하물이나 함께 탄 손님이 힘을 낸
   if (!calm()) for (const el of document.querySelectorAll(`[data-id="${id}"]`)) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); }
 }
 const ringName = id => id === 'echo' ? '메아리 칸' : nameOf(id), names = list => [...new Set(list)].map(nameOf).join(', ');
+// 표시판 위의 풀이 칸. 긴 글부터 넣어 보고 칸을 넘치면 더 짧은 글로 바꾼다
+function log(...list) { const el = $('#log'), box = el.parentElement; for (const t of list) { el.innerHTML = t; if (el.offsetHeight <= box.clientHeight && el.scrollWidth <= el.clientWidth + 1) break; } }
 function writeLog(ev) {
-  if (ev.black) { $('#log').innerHTML = `<b>정전.</b> ${ev.lost ? `손에 든 ${fmt(ev.lost)}토큰을 놓쳤습니다.` : '손에 든 것이 없어 잃은 것도 없습니다.'}`; return; }
-  if (!ev.shapes.length) { $('#log').innerHTML = `<b>꽝.</b> ${ev.tip ? `빈 병 값으로 ${fmt(ev.tip)}토큰을 받았습니다.` : run.miss > 1 ? `${run.miss}번 이어졌습니다.` : '이어진 그림이 없습니다.'}`; return; }
-  const top = ev.shapes.slice().sort((a, b) => b.pts - a.pts).slice(0, Board.w < 430 ? 1 : 2).map(x => `${symName(x.sym)} ${shapeName(x)} ${r1(x.val)}×${r1(x.mult)}${x.by > 1 ? '×' + r1(x.by) : ''}${x.why.length ? ` (${1 + x.why.length}번 울림)` : ''}=${r1(x.pts)}`), more = ev.shapes.length - top.length;
-  $('#log').innerHTML = `${top.join(', ')}${more ? ` 외 ${more}개` : ''}${ev.steps.length || ev.rings > 1 ? `<br><b>합 ${r1(ev.sum)}${ev.steps.map(s => ' × ' + r2(s[1])).join('')}${ev.steps.length ? ' = ' + fmt(ev.pay) : ''}</b>` : ''}`;
+  if (ev.black) return log(...(ev.lost ? [`<b>정전.</b> 손에 든 ${fmt(ev.lost)}토큰을 놓쳤습니다.`, `<b>정전.</b> ${fmt(ev.lost)}토큰을 잃었습니다.`] : ['<b>정전.</b> 손에 든 것이 없어 잃은 것도 없습니다.', '<b>정전.</b> 잃은 토큰은 없습니다.']));
+  if (!ev.shapes.length) return log(...(ev.tip ? [`<b>꽝.</b> 빈 병 값으로 ${fmt(ev.tip)}토큰을 받았습니다.`, `<b>꽝.</b> 빈 병 값 ${fmt(ev.tip)}토큰`] : [`<b>꽝.</b> ${run.miss > 1 ? `${run.miss}번 이어졌습니다.` : '이어진 그림이 없습니다.'}`]));
+  const all = ev.shapes.slice().sort((a, b) => b.pts - a.pts), end = ev.steps.length ? ' = ' + fmt(ev.pay) : '', sum = mid => ev.steps.length || ev.rings > 1 ? `<b>합 ${r1(ev.sum)}${mid}${end}</b>` : '';
+  const top = (n, full) => all.slice(0, n).map(x => `${symName(x.sym)} ${shapeName(x)} ${full ? `${r1(x.val)}×${r1(x.mult)}${x.by > 1 ? '×' + r1(x.by) : ''}${x.why.length ? ` (${1 + x.why.length}번 울림)` : ''}=` : ''}${r1(x.pts)}`).join(', ') + (all.length > n ? ` 외 ${all.length - n}개` : '');
+  const each = sum(ev.steps.map(x => ' × ' + r2(x[1])).join('')), once = sum(ev.steps.length ? ' × ' + r2(ev.steps.reduce((a, x) => a * x[1], 1)) : ''), two = (a, b) => a + (b && '<br>' + b); // each: 곱한 것을 하나씩, once: 모두 곱한 값 하나로
+  log(two(top(2, true), each), two(top(1, true), each), two(top(1, true), once), two(top(1), each), two(top(1), once), once || top(1));
 }
 // 점수가 난 뒤에 일어난 일을 [수하물, 알리는 말]로 모은다
 function notesOf(ev) {
@@ -2174,7 +2187,7 @@ async function payFare() {
   await Board.flipTo(words(name)); await wait(950); refresh(true); if (!got.length && !(run.offer.some(id => COMP[id] && COMP[id].evil) && hint('evil')) && !hint('comp') && run.stamps >= callCost(run)) hint('call');
 }
 // 카트가 왔을 때 처음 한 번씩만 알려 준다: 별 올리기, 잘 맞는 짝, 살 수 없을 때 맡기기
-const cartHint = () => (run.offer.some(id => owned(run, id)) && hint('star')) || (run.offer.some(id => id && varOf(run, id)) && hint('vary')) || (run.offer.some(id => id && matesOf(run, id).length) && hint('mate')) || (run.offer.every(id => !id || buyBlock(run, id)) && hint('keep')) || (!snackBlock(run) && hint('snack'));
+const cartHint = () => (run.offer.some(id => owned(run, id)) && hint('star')) || (run.offer.some(id => id && varOf(run, id)) && hint('vary')) || (run.offer.some(id => id && [...(ITEM[id].k || []), ...(ITEM[id].l || [])].includes('ring')) && hint('ring')) || (run.offer.some(id => id && matesOf(run, id).length) && hint('mate')) || (run.offer.every(id => !id || buyBlock(run, id)) && hint('keep')) || (!snackBlock(run) && hint('snack'));
 const focusPick = () => (sheet.querySelector('[data-pick]:not(:disabled)') || sheet.querySelector('[data-main]')).focus({ preventScroll: true });
 const pingAt = i => { const el = rack.querySelector(`[data-i="${i}"]`); if (el && !calm()) el.classList.add('ping'); };
 const ACTS = {
@@ -2186,25 +2199,31 @@ const ACTS = {
   },
   resume() { if (!store.run) return; run = store.run; Scene.route = run.route; restore(); refresh(true); say('다시 앉으셨군요. 이어서 가겠습니다.'); },
   go() {
-    if (phase() !== 'cart') return; startRound(run); holdSel = -1; Board.mark = null; Board.set(run.rd.board || Array(CELLS).fill('')); meter(0, '이번 넘기기'); $('#log').textContent = run.rd.ice >= 0 ? `${run.rd.ice + 1}열이 얼어붙습니다. 2·3번째 넘기기에서 움직이지 않습니다.` : buffText() ? `간식 효과: ${buffText()}` : ''; Snd.paper(); refresh(true); save();
+    if (phase() !== 'cart') return; startRound(run); holdSel = -1; Board.mark = null; Board.set(run.rd.board || Array(CELLS).fill('')); meter(0, '이번 넘기기'); $('#log').textContent = ''; Snd.paper(); refresh(true); save();
+    if (run.rd.ice >= 0) log(`${run.rd.ice + 1}열이 얼어붙습니다. 2·3번째 넘기기에서 움직이지 않습니다.`, `${run.rd.ice + 1}열이 2·3번째에 얼어붙습니다.`); else if (buffText()) log(`간식 효과: ${buffText()}`, `간식 효과 ${buffText().split(', ').length}가지가 붙었습니다.`);
     if (!hint('flip') && roundsLeft(run) === 1 && run.wallet < fareFor(run)) say('tight');
   },
   flip() { if (phase() !== 'flip' || (!busy && performance.now() - flipEnd < REST && risky())) return; act(flipOnce); },
   press() { // 호출 버튼: 충전된 버튼 수하물이 한꺼번에 작동한다
     if (phase() !== 'flip' || busy) return; const x = ready(run).map(y => [y.id, descOf(y).replace('버튼: ', '')]), out = pressButton(run); if (!out) return Snd.deny();
-    Snd.press(); save(); drawRack(); drawPlay(); drawFare(); drawTables(); x.forEach(([id]) => ping(id)); $('#log').innerHTML = `<b>${names(out)}</b><br>${x.slice(0, Board.w < 430 ? 1 : 2).map(y => y[1]).join('. ')}${x.length > (Board.w < 430 ? 1 : 2) ? ` 외 ${x.length - (Board.w < 430 ? 1 : 2)}개` : ''}`;
+    Snd.press(); save(); drawRack(); drawPlay(); drawFare(); drawTables(); x.forEach(([id]) => ping(id)); const what = n => x.slice(0, n).map(y => y[1]).join('. ') + (x.length > n ? ` 외 ${x.length - n}개` : ''), who = `<b>${names(out)}</b>`;
+    log(`${who}<br>${what(2)}`, `${who}<br>${what(1)}`, who, `<b>버튼 수하물 ${x.length}개가 작동했습니다.</b>`);
   },
-  stop() { if (phase() === 'flip' && !busy && run.rd.done) act(async () => { Snd.stamp(); closeRound(); }); },
+  stop() { // 마지막 라운드인데 운임이 모자라면 멈추는 순간 판이 끝나므로 한 번 더 확인한다
+    if (phase() !== 'flip' || busy || !run.rd.done) return; const b = $('#bStop'), lack = fareFor(run) - settleOf(run).wallet;
+    if (lack > 0 && roundsLeft(run) === 1 && !owned(run, 'hammer') && !b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `정말 멈추기<small>운임 ${fmt(lack)} 모자람</small>`; return Snd.click(); }
+    act(async () => { Snd.stamp(); closeRound(); });
+  },
   hold(c) { c = +c; if (busy || phase() !== 'flip' || !canHold(run.rd)) return; holdSel = holdSel === c ? -1 : c; Snd.click(); drawPlay(); Board.kick(); },
   next() { openCart(run); Snd.paper(); refresh(true); save(); cartHint(); },
   pay() { act(payFare); },
   buy(id) {
     const o = owned(run, id), va = varOf(run, id); if (!buy(run, id)) return Snd.deny(); store.log.items[id] = (store.log.items[id] || 0) + 1; Snd.stamp(); refresh(); save();
-    pingAt(run.shelf.findIndex(x => x.id === id)); if (o) say(`${ITEM[id].n}에 별이 하나 늘었습니다.`); else if (va) say(`${VARS[va].n} 변종입니다. ${VARS[va].d}.`); else if (ITEM[id].btn) hint('button');
+    pingAt(run.shelf.findIndex(x => x.id === id)); if (ITEM[id].btn && hint('button')) { /* 처음 산 버튼 수하물 */ } else if (o) say(`${ITEM[id].n}에 별이 하나 늘었습니다.`); else if (va) say(`${VARS[va].n} 변종입니다. ${VARS[va].s || VARS[va].d}.`);
     focusPick();
   },
   eat() { // 간식은 그 자리에서 먹는다
-    const q = SNACK[run.snack], t = eatSnack(run); if (!t) return Snd.deny(); store.log.items[q.id] = (store.log.items[q.id] || 0) + 1; Snd.bite(); refresh(); save(); say(`${q.n}${josa(q.n, '을', '를')} 샀습니다. ${t}${/[.]$/.test(t) ? '' : '.'}`); focusPick();
+    const q = SNACK[run.snack], t = eatSnack(run); if (!t) return Snd.deny(); store.log.items[q.id] = (store.log.items[q.id] || 0) + 1; Snd.bite(); refresh(); save(); say(`${q.n} 여기 있습니다. ${t}${/[.]$/.test(t) ? '' : '.'}`); focusPick();
   },
   keep(id) { // 다음 카트까지 맡아 두기
     if (phase() !== 'cart') return; keepItem(run, id); Snd.click(); refresh(); save(); say(run.keep ? '맡아 두겠습니다. 다음 카트에도 그대로 가져오겠습니다.' : '알겠습니다. 맡아 두지 않겠습니다.');
@@ -2226,7 +2245,7 @@ const ACTS = {
     takeComp(run, id || null); if (id) store.log.comps[id] = (store.log.comps[id] || 0) + 1; Snd.click(); refresh(true); save();
     const gone = was.filter(x => !owned(run, x.id)).map(x => x.id), got = run.shelf.filter(x => !old(x)).map(x => x.id), t = [ // 선반이 바뀌었으면 무엇이 바뀌었는지 알려 준다
       gone.length ? `${names(gone)}${josa(names(gone), '이', '가')} 사라졌습니다.` : '', got.length ? `${names(got)}${josa(names(got), '을', '를')} 받았습니다.` : '',
-      ...run.shelf.map(x => { const o = old(x); return !o ? '' : x.va !== o.va ? `${nameOf(x.id)}에 ${VARS[x.va].n} 변종이 붙었습니다. ${VARS[x.va].d}.` : x.lv > o.lv ? `${nameOf(x.id)}${josa(nameOf(x.id), '이', '가')} ${'★'.repeat(x.lv)}이 되었습니다.` : ''; }),
+      ...run.shelf.map(x => { const o = old(x); return !o ? '' : x.va !== o.va ? `${nameOf(x.id)}에 ${VARS[x.va].n} 변종이 붙었습니다. ${VARS[x.va].s || VARS[x.va].d}.` : x.lv > o.lv ? `${nameOf(x.id)}${josa(nameOf(x.id), '이', '가')} ${'★'.repeat(x.lv)}이 되었습니다.` : ''; }),
       id === 'gambler' ? `지갑이 ${fmt(had[0])}에서 ${fmt(run.wallet)}토큰이 되었습니다.` : id === 'tout' ? `스탬프가 ${had[1]}개에서 ${run.stamps}개가 되었습니다.` : ''].filter(Boolean).join(' ');
     if (t) say(t); else if (phase() === 'route') hint('route');
   },
@@ -2238,7 +2257,10 @@ const ACTS = {
   riders() { const t = passOf(run); openDialog(t.id === 'none' ? '합승객' : '승차권과 합승객', `<ul class="who">${t.id === 'none' ? '' : `<li class="tk">${svg(PASS_ART[t.id])}<span><b>${t.n}</b>${t.d}</span></li>`}${Object.entries(run.comps).map(([k, n]) => `<li>${svg(COMP_ART[k])}<span><b>${COMP[k].n}${n > 1 ? ` ${n}명` : ''}</b>${COMP[k].d}</span></li>`).join('')}</ul>`); },
   sets() { const s = calc(run); openDialog('세트 효과', `<p>같은 묶음 수하물을 ${s.need}개 올리면 켜지고, ${s.bigNeed}개를 올리면 더 커집니다.</p>${Object.entries(TAGS).map(([k, t]) => `<div><h3>${t.n} <small class="n">${s.tags[k]}개</small></h3><ul class="lv two">${[[s.need, t.set, 1], [s.bigNeed, t.big, 2]].map(([n, d, l]) => `<li class="${s.sets[k] === l ? 'on' : ''}"><span>${n}개</span><span>${d}</span></li>`).join('')}</ul></div>`).join('')}`); },
   peek(id) { openDialog(id === 'tSym' ? '그림표' : '모양표', `${ROUTE[run.route].id === 'main' ? '' : `<p><b>${ROUTE[run.route].n}</b> ${ROUTE[run.route].d}</p>`}<div class="dlgplate"><div class="plate">${$('#' + id).innerHTML}</div></div>`); },
-  sell(i) { const it = run.shelf[+i], p = sell(run, +i); dlg.close(); Snd.paper(); refresh(); save(); say(`${ITEM[it.id].n} 값으로 스탬프 ${p}개를 받았습니다.`); },
+  sell(i, b) {
+    const it = run.shelf[+i]; if (!it) return; if ((it.lv > 1 || it.va) && !b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `정말 팔기<small>스탬프 +${sellPrice(it)}</small>`; return; } // 애써 키운 것은 한 번 더 확인한다
+    const m = it.id === 'scale' ? 0 : calc(run).scale, p = sell(run, +i); dlg.close(); Snd.paper(); refresh(); save(); if (m) pingAt(run.shelf.findIndex(x => x.id === 'scale')); say(`${ITEM[it.id].n} 값으로 스탬프 ${p}개를 받았습니다.${m ? ` 고물 저울 덕분에 전체 배수가 ${r2(m)} 올랐습니다.` : ''}`);
+  },
   move(a) { const [i, d] = a.split(',').map(Number); moveItem(run, i, i + d); Snd.click(); refresh(); save(); openSlot(i + d); },
   closeDlg: () => dlg.close(), howto: () => openDialog('게임 방법', rulesHTML()), leave() { dlg.close(); ACTS.home(); }, quit(_, b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = '정말 그만두기<small>한 번 더 누르면 지웁니다</small>'; return; } dlg.close(); store.run = null; ACTS.home(); store.run = null; save(); refresh(); },
   copySeed(_, b) { const s = run ? run.seed : ''; Promise.resolve().then(() => navigator.clipboard.writeText(s)).then(() => { b.textContent = '복사했습니다'; }, () => { b.textContent = s; }); },
@@ -2256,14 +2278,16 @@ function openDialog(title, html) {
   dlg.innerHTML = `<div class="dh"><h2>${title}</h2><button type="button" data-act="closeDlg" aria-label="닫기">${svg(ICON.close)}</button></div><div class="db">${html}</div>`; dlg.setAttribute('aria-label', title);
   if (!dlg.open) dlg.showModal(); dlg.focus({ preventScroll: true }); dlg.scrollTop = 0; // 닫기 버튼 대신 창 자체에 초점을 둔다
 }
-const lvList = (id, lv, va) => ITEM[id].v.length < 2 ? '' : `<ul class="lv">${ITEM[id].v.map((_, k) => { const x = { id, lv: k + 1, va }; return `<li class="${k + 1 === lv ? 'on' : ''}"><span class="star">${'★'.repeat(k + 1)}</span><span>${descOf(x)}</span></li>`; }).join('')}</ul>`;
+const lvList = (id, lv, va) => ITEM[id].v.length < 2 ? '' : `<ul class="lv">${ITEM[id].v.map((_, k) => { const x = { id, lv: k + 1, va }; return `<li class="${k + 1 === lv ? 'on' : ''}"><span class="star">${'★'.repeat(k + 1)}</span><span>${descOf(x).replace(/칸\([^)]*\)/, '칸')}</span></li>`; }).join('')}</ul>`;
 const cellNote = d => { const t = d.d(d.v[0]), k = [GOLD, STAMP, ECHO, SPARK].find(i => t.includes(CELL[i].n)); return k ? `<p class="cellnote">${svg(CELL_ART[k].art)}<span><b>${CELL[k].n}</b> ${CELL[k].d}</span></p>` : ''; };
 function openSlot(i) {
-  const it = run.shelf[i]; if (!it) return; const d = ITEM[it.id], cart = phase() === 'cart', s = calc(run), t = TAGS[d.t], on = s.tags[d.t], th = run.shelf[i - 1]?.id === 'thermos' || run.shelf[i + 1]?.id === 'thermos', nx = run.shelf[i + 1], va = VARS[it.va];
+  const it = run.shelf[i]; if (!it) return; const d = ITEM[it.id], cart = phase() === 'cart', s = calc(run), t = TAGS[d.t], on = s.tags[d.t], near = [run.shelf[i - 1], run.shelf[i + 1]].filter(Boolean), warm = x => ITEM[x.id].t === 'food' && (ITEM[x.id].k || []).includes('num'), heat = near.filter(warm).map(x => ITEM[x.id].n), nx = run.shelf[i + 1], va = VARS[it.va];
   const facts = [s.sets[d.t] === 2 ? `선반에 ${t.n} ${on}개. ${t.big}` : s.sets[d.t] ? `선반에 ${t.n} ${on}개로 세트 효과가 켜져 있습니다. ${s.bigNeed}개를 모으면 ${t.big}` : `선반에 ${t.n} ${on}개. ${s.need}개를 모으면 ${t.set}`,
-    d.btn ? `<b>${it.ch ? '충전되어 있습니다.' : '충전이 필요합니다.'}</b> ${d.btn === 'round' ? '라운드마다' : '구간마다'} 다시 충전됩니다.` : '', d.uses ? `<b>앞으로 ${it.n}번</b> 쓰면 없어집니다.` : '', d.melt && it.n ? `<b>${it.n}라운드만큼 녹았습니다.</b>` : '',
-    d.t === 'food' && it.id !== 'thermos' && th ? '<b>보온병 옆이라 숫자가 커져 있습니다.</b>' : '', it.id === 'umbrella' ? `지금까지 우산 그림값 +${r2(run.umb)}` : '', it.id === 'hammer' ? `앞으로 ${d.v[it.lv - 1] - (it.used || 0)}번 더 쓸 수 있습니다.` : '',
-    it.id === 'carbon' ? (nx && !ITEM[nx.id].btn && nx.id !== 'carbon' ? `지금은 <b>${ITEM[nx.id].n}</b>의 효과를 한 번 더 내고 있습니다.` : '바로 오른쪽에 베낄 수 있는 수하물이 없습니다.') : ''].filter(Boolean);
+    d.btn ? `<b>${it.ch ? '충전되어 있습니다.' : '충전이 필요합니다.'}</b> ${d.btn === 'round' || s.charge ? '라운드마다' : '구간마다'} 다시 충전됩니다.` : '', d.uses ? `<b>앞으로 ${it.n}번</b> 쓰면 없어집니다.` : '', d.melt && it.n ? `<b>${it.n}라운드만큼 녹았습니다.</b>` : '',
+    warm(it) && near.some(x => x.id === 'thermos') ? '<b>보온병 옆이라 숫자가 커져 있습니다.</b>' : '', it.id === 'thermos' ? (heat.length ? `지금 키우는 것: <b>${heat.join(', ')}</b>` : '양옆에 숫자를 키울 먹거리가 없습니다.') : '', it.id === 'umbrella' ? `지금까지 우산 그림값 +${r2(run.umb)}` : '',
+    ['lunch', 'emptybag', 'photo', 'album', 'icebar'].includes(it.id) ? `지금 더하는 전체 배수: <b>+${r2(s.part[i] || 0)}</b>` : '', it.id === 'scale' || it.id === 'badge' ? `이번 판에 지금까지 쌓인 전체 배수: <b>+${r2(run.perm ? run.perm.mult : 0)}</b>` : '', it.id === 'icepurse' ? `지금 더하는 이자율: <b>+${pct(Math.max(0, powerOf(it) - d.melt * (it.n || 0)))}p</b>` : '',
+    it.id === 'ribbon' ? (s.part[i] ? `지금 더하는 전체 배수: <b>+${r2(s.part[i])}</b>` : `아직 없는 묶음: <b>${Object.keys(TAGS).filter(k => !s.tags[k]).map(k => TAGS[k].n).join(', ')}</b>`) : '', it.id.startsWith('post_') && run.perm && run.perm.w[d.sym] ? `이번 판에 지금까지 ${SYMBOLS[d.sym].n}${josa(SYMBOLS[d.sym].n, '이', '가')} <b>+${r2(run.perm.w[d.sym])}</b> 더 나옵니다.` : '', it.id === 'hammer' ? `앞으로 ${d.v[it.lv - 1] - (it.used || 0)}번 더 쓸 수 있습니다.` : '',
+    it.id === 'carbon' ? (canCopy(nx) ? `지금은 <b>${ITEM[nx.id].n}</b>의 효과를 한 번 더 내고 있습니다.` : '바로 오른쪽에 베낄 수 있는 수하물이 없습니다.') : ''].filter(Boolean);
   openDialog(d.n, `<div class="big"><span class="pic">${svg(ITEM_ART[it.id])}</span><div><p>${t.n} (${RARITY[d.r]})</p>${facts.map(x => `<p>${x}</p>`).join('')}</div></div>${va ? `<p class="vn">${vaTag(it.va)}${va.d}</p>` : ''}
   ${lvList(it.id, it.lv, it.va) || `<p>${descOf(it)}</p>`}${cellNote(d)}
   ${cart ? `<div class="row"><button class="btn alt" type="button" data-act="move:${i},-1" ${i ? '' : 'disabled'}>왼쪽으로</button><button class="btn alt" type="button" data-act="move:${i},1" ${i < run.shelf.length - 1 ? '' : 'disabled'}>오른쪽으로</button><button class="btn alt" type="button" data-act="sell:${i}">팔기<small>스탬프 +${sellPrice(it)}</small></button></div>` : '<p class="lead">팔기와 자리 바꾸기는 간식 카트가 왔을 때 할 수 있습니다.</p>'}`);
@@ -2272,14 +2296,14 @@ function rulesHTML() { // 숫자는 CONFIG에서 가져오므로 규칙을 고�
   const C = CONFIG, part = (t, a) => `<h3>${t}</h3><ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
   return glue(`<div class="rules">${part('한 판', [`한 구간은 ${C.rounds}라운드입니다. 그 안에 운임을 모으면 다음 역으로 갑니다. 여덟 번째 역이 종점입니다.`, `라운드마다 간식 카트가 먼저 오고, 그다음 표시판을 ${C.flips}번 넘깁니다.`, `운임이 일찍 모이면 바로 출발할 수 있습니다. 건너뛴 라운드마다 스탬프 ${C.stampPerSkippedRound}개를 받습니다.`, `역에 도착할 때마다 도장 값으로 스탬프 ${C.stampPerStation}개를 받습니다.`])}
   ${part('점수', ['같은 그림이 가로, 세로, 대각선으로 3칸 이상 이어지거나 2×2로 모이면 점수가 납니다.', '점수는 그림값 × 모양 배수입니다. 한 번에 여러 모양이 나오면 모두 더한 뒤 전체 배수를 곱합니다.', `다섯 칸짜리 지그재그는 ×${C.zig}, 십자는 ×${C.cross}, 스무 칸이 모두 같은 만석은 ×${C.full}입니다.`, `행운 1마다 칸 하나가 이웃 칸의 그림을 따라 해서 그림이 더 잘 이어집니다. 꽝이 ${C.pityFrom}번 이어지면 행운이 저절로 붙습니다.`])}
-  ${part('손과 지갑', [`넘겨서 얻은 토큰은 손에 있다가 라운드가 끝나면 지갑으로 들어갑니다. 그때 지갑의 ${pct(C.interest)}를 이자로 받습니다. 운임 막대 끝의 옅은 빗금이 지금 멈추면 붙을 이자입니다.`, `그만 넘기기를 누르면 라운드를 일찍 끝냅니다. 남은 넘기기 ${C.leftoverPerStamp}번마다 스탬프 1개를 받습니다.`])}
+  ${part('손과 지갑', [`넘겨서 얻은 토큰은 손에 있다가 라운드가 끝나면 지갑으로 들어갑니다. 그때 지갑의 ${pct(C.interest)}를 이자로 받습니다. 운임 막대 끝의 옅은 빗금이 지금 멈추면 붙을 이자입니다.`, `그만 넘기기를 누르면 라운드를 일찍 끝냅니다. 남은 넘기기 ${C.leftoverPerStamp}번마다 스탬프 1개를 받습니다(라운드당 ${C.leftoverMax}개까지).`])}
   ${part('터널과 정전', [`터널은 ${C.darkFrom}구간부터 나오고 갈수록 잦아집니다. 노선도에 검은 선으로 표시된 구간입니다. 그 앞은 짐을 갖추는 구간입니다.`, `터널이 나온 칸만큼 어둠이 쌓입니다. ${C.darkLimit}칸이 차면 정전되어 손에 든 토큰을 잃고 라운드가 끝납니다. 위험해 보이면 그만 넘기세요.`])}
   ${part('빌드 짜는 법', ['키울 그림을 하나 정하세요. 그림값을 올리거나 그 그림이 더 자주 나오게 합니다. 여러 그림을 같이 키우면 서로 자리를 빼앗아 약해집니다.', '거기에 모양 배수를 얹으세요. 그림값과 모양 배수는 서로 곱해집니다.', '남는 칸은 행운, 넘기기, 붙잡기처럼 점수가 자주 나게 하는 수하물로 채우면 좋습니다.', '‘잘 맞음’이라고 적힌 수하물과 손님은 지금 가진 것과 서로 힘을 키웁니다. 카트의 맨 윗자리에는 선반과 어울리는 수하물이 나옵니다.'])}
   ${part('붙잡기', [`표시판 아래 집게를 누르면 그 열은 이번 넘기기에서 움직이지 않습니다. 라운드마다 ${C.holds}번 쓸 수 있고, 첫 넘기기에는 쓸 수 없습니다.`, '세로로 이어진 열은 집게에 노란 줄이 생깁니다. 그 열을 붙잡으면 다음에도 같은 점수가 납니다. 붙잡은 열의 터널도 다시 셉니다.'])}
   ${part('간식 카트', [`스탬프로 수하물을 삽니다. 마음에 드는 것이 없으면 카트를 다시 부를 수 있습니다. 값은 스탬프 ${C.rerollCost}개이고, 한 카트에서 ${C.rerollStep}번 부를 때마다 1개씩 오릅니다.`, '스탬프가 모자라면 그림 아래 맡기기를 누르세요. 한 번에 하나씩, 살 때까지 카트에 남아 있습니다.', '선반이 가득 차면 사기 대신 바꾸기가 나옵니다. 고른 수하물을 팔고 그 자리에 올립니다. 판 값은 원래 값의 절반입니다.', '맨 아래 간식은 선반에 올리지 않고 그 자리에서 먹습니다. 이번 라운드에만 효과가 있는 것이 많습니다.'])}
-  ${part('수하물', ['수하물은 선반에 있는 동안 계속 효과를 냅니다. 같은 것을 또 사면 ★이 올라 효과가 커집니다(★3까지).', `같은 묶음을 ${C.setNeed}개 모으면 세트 효과가 켜지고, ${C.setBig}개를 모으면 더 커집니다. ${Object.values(TAGS).map(t => `${t.n}: ${t.set}`).join(', ')}.`, '빨간 호출 버튼을 누르면 충전된 버튼 수하물이 한꺼번에 작동합니다. 라운드마다 충전되는 것과 구간마다 충전되는 것이 있습니다.', '몇 번 쓰면 없어지거나 조금씩 녹는 것도 있습니다. 남은 횟수는 선반의 그림 아래에 적혀 있습니다.', `‘더 자주 나온다 (+7)’의 숫자는 그 그림의 몫에 더해집니다. 처음 몫은 ${SYMBOLS.map(s => `${s.n} ${s.w}`).join(', ')}, 터널은 ${C.darkFrom}구간에 ${C.tunnelBase}이고 구간마다 ${C.tunnelStep}씩 늘어납니다.`])}
+  ${part('수하물', ['수하물은 선반에 있는 동안 계속 효과를 냅니다. 같은 것을 또 사면 ★이 올라 효과가 커집니다(★3까지).', `같은 묶음을 ${C.setNeed}개 모으면 세트 효과가 켜지고, ${C.setBig}개를 모으면 더 커집니다. ${Object.values(TAGS).map(t => `${t.n}: ${t.set}`).join(', ')}.`, '빨간 호출 버튼을 누르면 충전된 버튼 수하물이 한꺼번에 작동합니다. 라운드마다 충전되는 것과 구간마다 충전되는 것이 있습니다.', '몇 번 쓰면 없어지거나 조금씩 녹는 것도 있습니다. 남은 횟수는 선반의 그림 귀퉁이에 적혀 있습니다.', `‘더 자주 나온다 (+7)’의 숫자는 그 그림의 몫에 더해집니다. 처음 몫은 ${SYMBOLS.map(s => `${s.n} ${s.w}`).join(', ')}, 터널은 ${C.darkFrom}구간에 ${C.tunnelBase}이고 구간마다 ${C.tunnelStep}씩 늘어납니다.`])}
   ${part('변종', [`${C.varFrom}구간부터 카트에 변종이 가끔 섞여 나옵니다. 같은 수하물에 효과가 하나 더 붙은 것입니다.`, ...Object.keys(VARS).map(k => vaTag(k) + VARS[k].d)])}
-  ${part('한 번 더 울림과 특수 칸', [`모양이 한 번 더 울리면 그 점수를 한 번 더 받습니다. 한 번에 ${C.manyRings}번 이상 울려야 힘을 내는 수하물도 있습니다.`, ...[GOLD, STAMP, ECHO, SPARK].map(k => `<b>${CELL[k].n}</b> ${CELL[k].d}`), `특수 칸은 점수가 난 모양에 들어 있을 때만 효과가 있습니다. 도장 칸은 라운드당 ${C.stampCellCap}개까지입니다.`])}
+  ${part('한 번 더 울림과 특수 칸', [`모양이 한 번 더 울리면 그 점수를 한 번 더 받습니다. 한 번에 ${C.manyRings}번 이상 울려야 힘을 내는 수하물도 있습니다.`, ...[GOLD, STAMP, ECHO, SPARK].map(k => `<b>${CELL[k].n}</b> ${CELL[k].d}`), `특수 칸은 점수가 난 모양에 들어 있을 때만 효과가 있습니다. 도장 칸은 라운드당 ${C.stampCellCap}개, 전지 칸은 ${C.sparkCellCap}개까지입니다.`, `넘기기를 아무리 늘려도 한 라운드에 ${C.flipCap}번까지만 넘길 수 있습니다.`])}
   ${part('합승객', ['역마다 손님을 한 명 태울 수 있습니다. 효과는 이번 판 내내, 노선의 규칙은 그 구간에만 적용됩니다.', `마음에 드는 손님이 없으면 스탬프를 내고 다른 손님을 부를 수 있습니다. 뒤쪽 역으로 갈수록, 한 역에서 여러 번 부를수록 비싸집니다. 아무도 태우지 않고 혼자 앉으면 스탬프 ${C.stampAlone}개를 받습니다.`, '정전을 겪으면 다음 역에는 위험한 손님만 찾아옵니다. 받을 것도 크고 잃을 것도 큽니다. 다른 손님을 부르면 보통 손님이 옵니다.'])}
   ${part('종점 다음', [`순환선을 계속 탈 수 있습니다. 운임이 역마다 ${C.endlessGrowth}배가 되고, 이자는 라운드마다 운임의 ${pct(C.loopInterestCap)}까지만 붙습니다.`])}
   ${part('승차권', ['조건을 채우면 분실물 보관소에서 승차권을 줍습니다. 처음 화면에서 한 장을 고르면 그 판의 규칙이 바뀝니다. 고르지 않아도 됩니다.'])}
@@ -2318,7 +2342,7 @@ function openCodex(id) { // 일지에서 고른 수하물, 간식, 손님의 설
   const pairs = all.length ? `<p class="lead">잘 맞는 짝: ${[...met.slice(0, 12).map(x => x.n), ...(met.length > 12 ? [`그 밖에 ${met.length - 12}개`] : []), ...(more ? [`아직 못 본 것 ${more}개`] : [])].join(', ')}</p>` : '';
   if (q) openDialog(q.n, `<div class="big"><span class="pic">${svg(SNACK_ART[id])}</span><div><p>바로 먹는 간식, 스탬프 ${q.p}</p><p>${q.d}</p><p>지금까지 ${store.log.items[id] || 0}번 샀습니다.</p></div></div>${back}`);
   else if (d) openDialog(d.n, `<div class="big"><span class="pic">${svg(ITEM_ART[id])}</span><div><p>${TAGS[d.t].n} (${RARITY[d.r]}), 스탬프 ${d.p}</p><p>${TAGS[d.t].n} ${CONFIG.setNeed}개를 모으면 ${TAGS[d.t].set}</p><p>지금까지 ${store.log.items[id] || 0}번 샀습니다.</p></div></div>${lvList(id, 0) || `<p>${d.d(d.v[0])}</p>`}${cellNote(d)}${pairs}${back}`);
-  else openDialog(c.n, `<ul class="who"><li>${svg(COMP_ART[id])}<span>${c.d}<br>“${c.q}”<br>지금까지 ${store.log.comps[id] || 0}번 함께 탔습니다.</span></li></ul>${c.evil ? '<p class="lead">정전을 겪고 온 역에서만 만날 수 있습니다.</p>' : ''}${pairs}${back}`);
+  else openDialog(c.n, `<ul class="who"><li>${svg(COMP_ART[id])}<span>${c.d}<br>“${c.q}”<br>지금까지 ${store.log.comps[id] || 0}번 함께 탔습니다.</span></li></ul>${c.evil ? '<p class="lead">정전을 겪고 온 역에서 만날 수 있습니다.</p>' : ''}${pairs}${back}`);
 }
 function openPasses() {
   const l = store.log;
@@ -2406,8 +2430,10 @@ document.addEventListener('keydown', e => {
   if (busy) { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) hurry(); } return; }
   if (ph === 'flip') { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) ACTS.flip(); } else if (n) ACTS.hold(n[1] - 1); else if (e.code === 'KeyS') ACTS.stop(); else if (e.code === 'KeyE') { if (!e.repeat) ACTS.press(); } return; }
   if (ph === 'title') return;
-  if (n) { const card = sheet.querySelectorAll('.picks > *')[n[1] - 1], b = card && (card.matches('[data-pick]') ? card : card.querySelector('[data-pick]')); if (card) !b || b.disabled ? Snd.deny() : b.click(); } // 산 자리가 비어도 번호는 밀리지 않는다
-  else if (e.code === 'KeyR') { if (ph === 'cart') ACTS.reroll(); else ACTS.call(); }
+  // 단축키로 사거나 다시 부른 뒤에는 다음 단추로 초점을 옮긴다. 그대로 두면 스페이스가 방금 누른 것을 또 누른다
+  const rest = () => { if (phase() === ph && !dlg.open) (sheet.querySelector('[data-main]:not(:disabled)') || sheet.querySelector('[data-focus]'))?.focus({ preventScroll: true }); };
+  if (n) { const card = sheet.querySelectorAll('.picks > *')[n[1] - 1], b = card && (card.matches('[data-pick]') ? card : card.querySelector('[data-pick]')); if (card) { if (!b || b.disabled) Snd.deny(); else b.click(); rest(); } } // 산 자리가 비어도 번호는 밀리지 않는다
+  else if (e.code === 'KeyR') { if (ph === 'cart') ACTS.reroll(); else ACTS.call(); rest(); }
   else if (e.code === 'Space' && !e.target.closest('button,summary,a,input')) { e.preventDefault(); const m = sheet.querySelector('[data-main]'); if (m && !e.repeat) m.click(); }
 });
 document.addEventListener('keyup', e => { if (e.code === 'Space' && phase() === 'flip' && !dlg.open) e.preventDefault(); });
@@ -2437,7 +2463,7 @@ function boot(d) {
 }
 
 /* ----- 홈 화면 앱: 인터넷 없이 열기 ----- */
-const VER = '0d43edb';
+const VER = 'c27b109';
 const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const worker = (() => { try { return navigator.serviceWorker || null; } catch { return null; } })(); // 막힌 창에서는 건드리기만 해도 오류가 난다
