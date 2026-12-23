@@ -350,10 +350,16 @@ function rnd(run) {
 const rint = (run, n) => Math.floor(rnd(run) * n);
 const pickSome = (run, list, n) => { const a = list.slice(), out = []; while (out.length < n && a.length) out.push(a.splice(rint(run, a.length), 1)[0]); return out; };
 
-function newRun({ seed, dest = '집', diff = 'normal', pass = 'none' }) {
+// 오늘의 표: 날짜마다 씨앗과 승차권이 정해진 판. 같은 날에는 누가 타도 카트, 손님, 표시판의 운이 같다
+const dayKey = (d = new Date()) => 'd' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+const dayPass = day => { // 승차권 13가지를 섞어 하루에 하나씩. 13일 동안 모두 한 번씩 나온다
+  const n = Math.floor(Date.UTC(+day.slice(1, 5), +day.slice(5, 7) - 1, +day.slice(7)) / 864e5), m = PASSES.length; return pickSome({ rng: seedToInt('표 묶음 ' + Math.floor(n / m)) }, PASSES.map(p => p.id), m)[n % m];
+};
+const luckAt = (run, key) => { if (run.day) run.rng = seedToInt(`${run.seed} ${key}`); }; // 앞에서 몇 번을 넘겼든 다음 카트와 라운드의 운이 달라지지 않게 한다
+function newRun({ seed, dest = '집', diff = 'normal', pass = 'none', day = null }) {
   const p = PASS[pass] || PASS.none;
   return {
-    v: 1, fv: 2, seed, rng: seedToInt(seed), dest, diff, pass: p.id,
+    v: 1, fv: 2, seed, rng: seedToInt(seed), dest, diff, pass: p.id, day,
     sec: 1, round: 0, route: 'main', phase: 'cart',
     wallet: 0, stamps: CONFIG.startStamps + (p.stamps || 0), shelf: [], slots: CONFIG.slots + (p.slots || 0),
     comps: {}, umb: 0, fareCut: 0, miss: 0, keep: null, held: 0, perm: { w: SYMBOLS.map(() => 0), mult: 0 },
@@ -363,7 +369,7 @@ function newRun({ seed, dest = '집', diff = 'normal', pass = 'none' }) {
 const permOf = run => run.perm || (run.perm = { w: SYMBOLS.map(() => 0), mult: 0 }); // 이번 판 내내 남는 것 (예전에 저장한 판에는 없다)
 // 첫 화면을 연다. 단체표는 카트보다 손님을 먼저 고른다.
 function openRun(run) {
-  if (passOf(run).guest) { run.phase = 'guest'; run.offer = rollComps(run); } else openCart(run);
+  if (passOf(run).guest) { luckAt(run, 'g'); run.phase = 'guest'; run.offer = rollComps(run); } else openCart(run);
 }
 
 // 터널은 CONFIG.darkFrom 구간부터 나오고, 뒤로 갈수록 잦아진다. 그 전에는 터널이 있어야 쓸모 있는 것(dark)도 나오지 않는다.
@@ -510,11 +516,11 @@ function scoreBoard(b, s, { held = -1, seen = 0, first = false, last = false, mo
 
 const pityOf = run => run.miss >= CONFIG.pityFrom ? CONFIG.pityLuck + CONFIG.pityStep * (run.miss - CONFIG.pityFrom) : 0;
 
-function openCart(run) { run.phase = 'cart'; run.sale = run.saleNext || 0; run.saleNext = 0; run.rolls = 0; run.offer = rollCart(run); run.snack = rollSnack(run); }
+function openCart(run) { luckAt(run, `c${run.sec}.${run.round}`); run.phase = 'cart'; run.sale = run.saleNext || 0; run.saleNext = 0; run.rolls = 0; run.offer = rollCart(run); run.snack = rollSnack(run); }
 const chargeAll = (run, every) => { for (const x of run.shelf) { const b = ITEM[x.id].btn; if (b && (every || b === 'round')) x.ch = 1; } };
 const moreFlips = (rd, n) => { rd.left += Math.max(0, Math.min(n, CONFIG.flipCap - rd.done - rd.left)); }; // 한 라운드에 넘길 수 있는 횟수에는 끝이 있다
 function startRound(run) {
-  run.phase = 'flip';
+  luckAt(run, `r${run.sec}.${run.round}`); run.phase = 'flip';
   run.rd = { left: 0, holds: 0, hand: 0, gauge: 0, seen: 0, done: 0, key: 0, last: 0, umb: false, bag: false, black: false, lost: 0, cols: [], ice: -1, board: run.rd ? run.rd.board : null, mods: null, fx: { luck: 0, sym: 1, shape: 0, warm: 0, cool: 0 } };
   const s = calc(run); chargeAll(run, s.charge); moreFlips(run.rd, s.flips); run.rd.holds = s.holds; if (run.route === 'snow') run.rd.ice = rint(run, CONFIG.cols);
 }
@@ -639,11 +645,11 @@ function arrive(run) { // 운임을 내고 역에 도착. 모자라면 게임 �
   run.stamps += o.station + o.skip + o.route + o.walnut + o.coupon; run.coupon = 0; run.less = 0;
   run.fareCut = 0; run.last = o;
   if (run.sec % 8 === 0) { run.phase = 'end'; run.offer = []; } // 종점, 우주 끝, 거꾸로 된 종점…
-  else { run.phase = 'arrive'; run.calls = 0; run.offer = rollComps(run); }
+  else { luckAt(run, `a${run.sec}`); run.phase = 'arrive'; run.calls = 0; run.offer = rollComps(run); }
   return o;
 }
 function continueLoop(run) { // 종점에 내리지 않고 더 간다. 그 역에서도 손님을 태운다
-  run.phase = 'arrive'; run.calls = 0; run.offer = rollComps(run);
+  luckAt(run, `a${run.sec}`); run.phase = 'arrive'; run.calls = 0; run.offer = rollComps(run);
 }
 // 역에서 고를 손님 셋. 정전을 겪고 온 역에서는 위험한 손님만 기다리고 있다
 const evilHere = run => !!run.evil || (!!passOf(run).evil && !run.calls); // 위험 승차권은 부르기 전까지 늘 위험한 손님
@@ -660,7 +666,7 @@ function takeComp(run, id) { // id가 없으면 혼자 앉는다
   if (id) { const c = COMP[id]; if (c.on) c.on(run); run.comps[id] = (run.comps[id] || 0) + 1; } else run.stamps += CONFIG.stampAlone;
   run.calls = 0; run.evil = false;
   if (run.phase === 'guest') return openCart(run); // 단체표: 1구간을 떠나기 전에 태운 손님
-  run.sec++; run.less = run.lessNext || 0; run.lessNext = 0; run.phase = 'route'; run.offer = pickSome(run, ROUTES.filter(r => inPlay(run, r)).map(r => r.id), 2);
+  run.sec++; run.less = run.lessNext || 0; run.lessNext = 0; luckAt(run, `t${run.sec}`); run.phase = 'route'; run.offer = pickSome(run, ROUTES.filter(r => inPlay(run, r)).map(r => r.id), 2);
 }
 function takeRoute(run, id) { run.route = id; run.round = 0; chargeAll(run, true); openCart(run); }
 
