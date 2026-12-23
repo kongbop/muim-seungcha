@@ -246,8 +246,12 @@ Object.assign(COMP_ART, {
 Object.assign(ICON, {
   button: [[E(50, 54, 40), '#5A6678'], [E(50, 54, 33), '#8A2A1C'], [E(50, 48, 33), '#E0523A'], ['M50 15a33 33 0 0 1 30 20c-14-8-40-10-58 2a33 33 0 0 1 28-22Z', '#F58B76']],
   bolt: [[BOLT.replace('M56 20', 'M56 12').replace('l-20 34h13l-6 28 24-37h-14Z', 'l-26 44h17l-8 34 32-46h-18Z'), 'currentColor']],
-  alone: [[E(50, 28, 15), 'currentColor'], ['M22 88c0-32 56-32 56 0Z', 'currentColor']]
+  alone: [[E(50, 28, 15), 'currentColor'], ['M22 88c0-32 56-32 56 0Z', 'currentColor']],
+  tie: [['M50 52c-34-34-54-6-34 6c10 6 24 2 34-6ZM50 52c34-34 54-6 34 6c-10 6-24 2-34-6Z', '', 'currentColor', 9], L('M50 52L32 90M50 52L68 90', 'currentColor', 9), [E(50, 52, 10), 'currentColor']]
 });
+// 꾸러미의 그림: 재료 둘을 크게 놓고, 뒤로 끈을 둘러 왼쪽 아래에서 리본으로 묶는다
+const BOW = [['M50 50c-20-19-31-3-19 4c6 4 14 1 19-4ZM50 50c20-19 31-3 19 4c-6 4-14 1-19-4Z', '#E3C37A', '#6B4820', 2.6], L('M50 50l-9 17M50 50l10 16', '#6B4820', 6.4), L('M50 50l-9 17M50 50l10 16', '#E3C37A', 3.6), [E(50, 50, 5.6), '#F3DDA6', '#6B4820', 2]];
+for (const z of BUNDLES) ITEM_ART[z.id] = [L('M3 95C30 72 70 30 97 5', '#6B4820', 8), L('M3 95C30 72 70 30 97 5', '#E3C37A', 4.6), inset(ITEM_ART[z.of[0]], 0.69, -4, -3), inset(ITEM_ART[z.of[1]], 0.69, 32.5, 33), inset(BOW, 1.02, -29, 30)];
 // 특수 칸의 표. 표시판 칸의 오른쪽 위에 붙고, c는 칸의 테두리 색
 const CELL_ART = {
   [GOLD]: { c: '#F6C544', art: [[E(50, 50, 48), '#5E430C'], [E(50, 50, 40), '#F6C544'], [twinkle(50, 50, 34), '#FFFDF6']] },
@@ -351,7 +355,7 @@ const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.sli
 const TOP = { cloud: n => mix('#111A44', '#0A1030', smooth(0.3, 0.7, n)), orbit: () => '#02040C', moon: () => '#02030A', mars: n => mix('#170D18', '#3A1C1E', smooth(0.25, 0.65, n)), jupiter: () => '#05060F', saturn: () => '#080818', nebula: () => '#150B2A', edge: () => '#010103' }; // 구역마다 하늘 맨 위의 색
 function skyFill(g, w, h, stops) { const s = g.createLinearGradient(0, 0, 0, h); stops.forEach(([p, c]) => s.addColorStop(p, c)); g.fillStyle = s; g.fillRect(0, 0, w, h); }
 function stars(g, w, h, now, dist, n, a = 1, low = 1) { // 별: 가까운 것일수록 크고 조금 빨리 흐른다
-  g.save(); g.fillStyle = '#E9F0FF'; const W = w * 1.08; for (let i = 0; i < n; i++) { const d = noise1(i + 503), x = ((noise1(i + 500) * W - dist * (0.006 + 0.05 * d * d)) % W + W) % W - w * 0.04, r = 0.7 + 1.1 * d * d; g.globalAlpha = a * (0.3 + 0.7 * d) * (0.72 + 0.28 * Math.sin(now * 0.0016 * (0.5 + d) + i * 2)); g.fillRect(x - r / 2, noise1(i + 501) * h * low - r / 2, r, r); } g.restore();
+  g.save(); g.fillStyle = '#E9F0FF'; const W = w * 1.08; n = Math.min(n, 170); for (let i = 0; i < n; i++) { const d = noise1(i + 503), x = ((noise1(i + 500) * W - dist * (0.006 + 0.05 * d * d)) % W + W) % W - w * 0.04, r = 0.7 + 1.1 * d * d; g.globalAlpha = a * (0.3 + 0.7 * d) * (0.72 + 0.28 * Math.sin(now * 0.0016 * (0.5 + d) + i * 2)); g.fillRect(x - r / 2, noise1(i + 501) * h * low - r / 2, r, r); } g.restore();
 }
 function disc(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
 function oval(g, x, y, rx, ry, rot = 0) { g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, 7); }
@@ -359,15 +363,29 @@ function halo(g, x, y, r, c, a) { const s = g.createRadialGradient(x, y, 0, x, y
 function ball(g, x, y, r, c, fn, shade = 0.62) { // 둥근 별: 무늬를 그리고 오른쪽 아래를 어둡게
   g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); if (fn) fn(); const s = g.createRadialGradient(x - r * 0.42, y - r * 0.45, r * 0.25, x - r * 0.2, y - r * 0.2, r * 1.32); s.addColorStop(0, 'rgba(3,5,14,0)'); s.addColorStop(0.55, `rgba(3,5,14,${shade * 0.35})`); s.addColorStop(1, `rgba(3,5,14,${shade * 1.45 > 1 ? 1 : shade * 1.45})`); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
 }
+// 느린 휴대폰에서도 끊기지 않게, 둥근 빛과 큰 별은 한 번 그려 둔 그림을 되풀이해 쓴다
+const TEX = {}, scaleOf = g => g.getTransform ? Math.abs(g.getTransform().a) || 1 : 2;
+function tex(key, px, now, every, draw) { // every마다 새로 그린다. 0이면 크기가 많이 달라졌을 때만
+  const t = TEX[key] || (TEX[key] = { c: document.createElement('canvas'), n: 0, at: 0 }), want = Math.min(1100, Math.ceil(px)), size = want > t.n || want < t.n * 0.5;
+  if (size || (every && Math.abs(now - t.at) > every)) { if (size) t.n = t.c.width = t.c.height = Math.min(1100, Math.ceil(want * 1.1)); const g = t.c.getContext('2d'); g.clearRect(0, 0, t.n, t.n); draw(g, t.n); t.at = now; }
+  return t.c;
+}
+function glow(g, x, y, r, c, a) { const old = g.globalAlpha; g.globalAlpha = old * a; g.drawImage(tex('빛' + c, 96, 0, 0, (t, n) => halo(t, n / 2, n / 2, n / 2, c, 1)), x - r, y - r, r * 2, r * 2); g.globalAlpha = old; }
+function globe(g, key, x, y, r, pad, now, every, draw) { const q = r * pad; g.drawImage(tex(key, 2 * q * scaleOf(g), now, every, (t, n) => draw(t, n / 2, n / 2 / pad)), x - q, y - q, 2 * q, 2 * q); }
 function clouds(g, w, h, base, size, gap, off, seed, color) { g.fillStyle = color; g.beginPath(); along(off, gap, w, size * 2, (x, i) => { const r = size * (0.55 + 0.75 * noise1(i + seed)), y = base + (noise1(i + seed + 7) - 0.4) * size * 0.5; g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); }); g.rect(0, base, w, h); g.fill(); }
-function rock(g, x, y, r, i, rot, c, hi) { const at = k => { const a = rot + k * 0.8976, q = r * (0.7 + 0.42 * noise1(i * 9 + k)); return [x + Math.cos(a) * q, y + Math.sin(a) * q * 0.82]; }; g.fillStyle = c; g.beginPath(); for (let k = 0; k < 7; k++) g[k ? 'lineTo' : 'moveTo'](...at(k)); g.closePath(); g.fill(); g.save(); g.clip(); g.fillStyle = hi; g.beginPath(); g.arc(x - r * 0.35, y - r * 0.45, r * 0.72, 0, 7); g.fill(); g.restore(); }
+function rock(g, x, y, r, i, rot, c, hi) { if (r < 2.4) { g.fillStyle = c; oval(g, x, y, r, r * 0.8); g.fill(); g.fillStyle = hi; oval(g, x - r * 0.25, y - r * 0.25, r * 0.6, r * 0.45); g.fill(); return; } const at = k => { const a = rot + k * 0.8976, q = r * (0.7 + 0.42 * noise1(i * 9 + k)); return [x + Math.cos(a) * q, y + Math.sin(a) * q * 0.82]; }; g.fillStyle = c; g.beginPath(); for (let k = 0; k < 7; k++) g[k ? 'lineTo' : 'moveTo'](...at(k)); g.closePath(); g.fill(); g.save(); g.clip(); g.fillStyle = hi; g.beginPath(); g.arc(x - r * 0.35, y - r * 0.45, r * 0.72, 0, 7); g.fill(); g.restore(); }
 function drift(g, art, x, y, s, rot) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(s / 100, s / 100); g.translate(-50, -50); drawArt(g, art); g.restore(); }
 // 노선도에 달리는 작은 행성
 const PLANET = { home: 'linear-gradient(#F6C48E 0 52%,#30425F 53%)', cloud: 'radial-gradient(circle at 38% 78%,#F3C6AE 0 38%,#C58A9C 40% 58%,#5A5C94 61%)', orbit: 'radial-gradient(circle at 34% 32%,#8FD0F4,#2873B9 58%,#0E315F)', moon: 'radial-gradient(circle at 34% 32%,#F6F7FA,#AEB5C6 72%)', mars: 'radial-gradient(circle at 34% 32%,#F0A070,#A5452E 72%)', jupiter: 'linear-gradient(#E3C196 0 22%,#A56C4B 22% 38%,#EAD6B4 38% 56%,#C07A50 56% 72%,#E3C196 72%)', saturn: 'linear-gradient(158deg,#E9D2A0 0 38%,#6E5C42 38% 44%,#FFF1C8 44% 56%,#6E5C42 56% 62%,#CDAE74 62%)', nebula: 'radial-gradient(circle at 60% 38%,#FFFDF4 0 12%,#D64696 34%,#3B1A5A 78%)', edge: 'radial-gradient(circle,#000 0 44%,#FFC478 48% 60%,#7A3418 64%)' };
+let dustC = null; // 성운의 빛구름: 옆으로 이어 붙일 수 있는 그림 한 장
+function nebulaDust() {
+  if (dustC) return dustC; const c = dustC = document.createElement('canvas'), k = 2, W = 320; c.width = W * k; c.height = 162 * k; const g = c.getContext('2d'); g.scale(k, k); const s = g.createLinearGradient(0, 60, 0, 162); s.addColorStop(0, '#150B2A'); s.addColorStop(1, '#2B1440'); g.fillStyle = s; g.fillRect(0, 0, W, 162); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 12; i++) for (const d of [-W, 0, W]) halo(g, i * 27 + noise1(i + 1) * 30 + d, 68 + 84 * noise1(i + 11), 36 + 30 * noise1(i + 21), ['214,70,150', '46,166,170', '116,82,226', '236,132,84'][i % 4], 0.24); return c;
+}
 const VIEW = {
   cloud(g, w, h, u, dist, near, now) { // 새벽 구름바다. 주인 잃은 우산이 떠간다
     skyFill(g, w, h, [[0, TOP.cloud(near)], [0.4, '#33437F'], [0.68, '#A8688C'], [0.88, '#F0A878']]); stars(g, w, h, now, dist, w / 9, 0.35 + 0.5 * near, 0.6);
-    const sy = lerp(58, 70, near) * u; halo(g, w * 0.3, sy, 62 * u, '255,205,150', 0.55); disc(g, w * 0.3, sy, 12 * u, '#FFE9C2');
+    const sy = lerp(58, 70, near) * u; glow(g, w * 0.3, sy, 62 * u, '255,205,150', 0.55); disc(g, w * 0.3, sy, 12 * u, '#FFE9C2');
     clouds(g, w, h, lerp(70, 80, near) * u, 13 * u, 20 * u, dist * 0.05, 3, '#8E6A97'); clouds(g, w, h, lerp(80, 89, near) * u, 15 * u, 25 * u, dist * 0.13, 21, '#C58A9C');
     along(dist * 0.2, Math.max(390 * u, w * 0.62), w, 40 * u, (x, i) => drift(g, ART.umb, x, (40 + 14 * noise1(i) + 3 * Math.sin(now * 0.001 + i)) * u, 25 * u, Math.sin(now * 0.0007 + i) * 0.35)); clouds(g, w, h, lerp(92, 99, near) * u, 18 * u, 32 * u, dist * 0.34, 44, '#F3C6AE');
   },
@@ -392,7 +410,7 @@ const VIEW = {
   moon(g, w, h, u, dist, near, now) { // 다가가면 달 표면이 올라온다. 멀리서 토끼가 떡을 찧는다
     skyFill(g, w, h, [[0, '#02030A'], [1, '#151C33']]); stars(g, w, h, now, dist, w / 5);
     ball(g, w * 0.27, 27 * u, 10 * u, '#2F7CC0', () => { g.fillStyle = '#5FA06B'; oval(g, w * 0.27 - 3 * u, 24 * u, 5 * u, 3 * u, 0.4); g.fill(); oval(g, w * 0.27 + 3 * u, 31 * u, 3.5 * u, 2.4 * u, 0); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; oval(g, w * 0.27 - 1 * u, 21 * u, 6 * u, 1.2 * u, 0.2); g.fill(); oval(g, w * 0.27 + 2 * u, 28 * u, 6 * u, 1 * u, 0.2); g.fill(); }, 0.75);
-    const a = 1 - smooth(0.3, 0.52, near); if (a > 0) { g.globalAlpha = a; const r = lerp(27, 92, smooth(0, 0.55, near)) * u, x = w * 0.68, y = lerp(56, 118, smooth(0, 0.55, near)) * u; halo(g, x, y, r * 1.5, '210,220,245', 0.22); ball(g, x, y, r, '#C9CEDA', () => { for (let i = 0; i < 13; i++) { const cx = x + (noise1(i + 5) - 0.5) * 1.8 * r, cy = y + (noise1(i + 25) - 0.5) * 1.8 * r, q = r * (0.07 + 0.15 * noise1(i + 45)); disc(g, cx, cy, q, '#A9B0C2'); disc(g, cx + q * 0.16, cy + q * 0.16, q * 0.78, '#969EB3'); } }); g.globalAlpha = 1; }
+    const a = 1 - smooth(0.3, 0.52, near); if (a > 0) { g.globalAlpha = a; const r = lerp(27, 92, smooth(0, 0.55, near)) * u, x = w * 0.68, y = lerp(56, 118, smooth(0, 0.55, near)) * u; glow(g, x, y, r * 1.5, '210,220,245', 0.22); globe(g, 'moon', x, y, r, 1.02, now, 0, (t, c, q0) => ball(t, c, c, q0, '#C9CEDA', () => { for (let i = 0; i < 13; i++) { const cx = c + (noise1(i + 5) - 0.5) * 1.8 * q0, cy = c + (noise1(i + 25) - 0.5) * 1.8 * q0, q = q0 * (0.07 + 0.15 * noise1(i + 45)); disc(t, cx, cy, q, '#A9B0C2'); disc(t, cx + q * 0.16, cy + q * 0.16, q * 0.78, '#969EB3'); } })); g.globalAlpha = 1; }
     const b = smooth(0.26, 0.6, near); if (b <= 0) return; g.save(); g.translate(0, (1 - b) * 62 * u);
     ridge(g, w, h * 1.7, 74 * u, 26 * u, 78 * u, dist * 0.05, 8, '#59617A'); ridge(g, w, h * 1.7, 83 * u, 17 * u, 58 * u, dist * 0.16, 27, '#848DA6');
     along(dist * 0.24, Math.max(330 * u, w * 0.7), w, 60 * u, (x, i) => { // 달토끼
@@ -411,23 +429,22 @@ const VIEW = {
   },
   jupiter(g, w, h, u, dist, near, now) { // 줄무늬 거인. 앞으로 소행성이 스친다
     skyFill(g, w, h, [[0, '#05060F'], [1, '#1A1530']]); stars(g, w, h, now, dist, w / 6);
-    const r = lerp(40, 88, smooth(0, 1, near)) * u, x = w * 0.66, y = lerp(50, 82, smooth(0, 1, near)) * u; halo(g, x, y, r * 1.35, '235,190,140', 0.18);
-    ball(g, x, y, r, '#DDB98E', () => { const c = ['#B98760', '#EAD6B4', '#A56C4B', '#E3C196', '#C79468', '#F0E0C4', '#AE7753', '#D9B184']; for (let i = 0; i < 9; i++) { const y0 = y - r + i * r * 0.235, t = r * 0.13; g.fillStyle = c[i % 8]; g.beginPath(); g.moveTo(x - r, y0); for (let k = 0; k <= 12; k++) g.lineTo(x - r + k * r / 6, y0 + Math.sin(k * 1.2 + i * 1.7 + now * 0.0004 * (i % 2 ? 1 : -1)) * r * 0.018); for (let k = 12; k >= 0; k--) g.lineTo(x - r + k * r / 6, y0 + t + Math.sin(k * 0.9 + i + now * 0.0003) * r * 0.022); g.fill(); }
-      const sx = x - r * 0.32 + Math.sin(now * 0.00006) * r * 0.25; g.fillStyle = '#EFD9B8'; oval(g, sx, y + r * 0.02, r * 0.26, r * 0.14); g.fill(); g.fillStyle = '#B4492F'; oval(g, sx, y + r * 0.02, r * 0.2, r * 0.1); g.fill(); g.fillStyle = '#D26A47'; oval(g, sx - r * 0.02, y + r * 0.005, r * 0.11, r * 0.045); g.fill(); disc(g, x + r * 0.05, y - r * 0.5, r * 0.035, 'rgba(20,10,10,.75)'); }, 0.6);
+    const r = lerp(40, 88, smooth(0, 1, near)) * u, x = w * 0.66, y = lerp(50, 82, smooth(0, 1, near)) * u; glow(g, x, y, r * 1.35, '235,190,140', 0.18);
+    globe(g, 'jupiter', x, y, r, 1.02, now, 260, (g, x, r) => { const y = x; ball(g, x, y, r, '#DDB98E', () => { const c = ['#B98760', '#EAD6B4', '#A56C4B', '#E3C196', '#C79468', '#F0E0C4', '#AE7753', '#D9B184']; for (let i = 0; i < 9; i++) { const y0 = y - r + i * r * 0.235, t = r * 0.13; g.fillStyle = c[i % 8]; g.beginPath(); g.moveTo(x - r, y0); for (let k = 0; k <= 12; k++) g.lineTo(x - r + k * r / 6, y0 + Math.sin(k * 1.2 + i * 1.7 + now * 0.0004 * (i % 2 ? 1 : -1)) * r * 0.018); for (let k = 12; k >= 0; k--) g.lineTo(x - r + k * r / 6, y0 + t + Math.sin(k * 0.9 + i + now * 0.0003) * r * 0.022); g.fill(); }
+      const sx = x - r * 0.32 + Math.sin(now * 0.00006) * r * 0.25; g.fillStyle = '#EFD9B8'; oval(g, sx, y + r * 0.02, r * 0.26, r * 0.14); g.fill(); g.fillStyle = '#B4492F'; oval(g, sx, y + r * 0.02, r * 0.2, r * 0.1); g.fill(); g.fillStyle = '#D26A47'; oval(g, sx - r * 0.02, y + r * 0.005, r * 0.11, r * 0.045); g.fill(); disc(g, x + r * 0.05, y - r * 0.5, r * 0.035, 'rgba(20,10,10,.75)'); }, 0.6); });
     ball(g, x - r * 1.32, y - r * 0.32, 4.6 * u, '#E4C56A', null, 0.6); ball(g, x - r * 1.62, y - r * 0.2, 3.2 * u, '#D8DCE6', null, 0.6); ball(g, w * 0.24, 30 * u, 2.6 * u, '#B9A890', null, 0.6);
     along(dist * 0.3, 74 * u, w, 20 * u, (q, i) => rock(g, q, (18 + 74 * noise1(i + 2)) * u, (2.4 + 3.4 * noise1(i)) * u, i, now * 0.0003 * (i % 2 ? 1 : -1), '#4A4152', '#7A6E7E')); along(dist * 0.85, 156 * u, w, 40 * u, (q, i) => rock(g, q, (74 + 24 * noise1(i + 6)) * u, (8 + 8 * noise1(i + 1)) * u, i + 40, now * 0.0002, '#2B2433', '#574A5C'));
   },
   saturn(g, w, h, u, dist, near, now) { // 고리 위를 달린다
     skyFill(g, w, h, [[0, '#080818'], [1, '#2C2446']]); stars(g, w, h, now, dist, w / 6);
     const r = lerp(17, 29, near) * u, x = w * 0.67, y = lerp(38, 42, near) * u, rot = -0.2, ring = half => { for (const [q, c, l] of [[1.5, '#8F7B5C', 0.13], [1.74, '#E7D3A4', 0.26], [2.02, '#CDB583', 0.2], [2.3, '#A08A66', 0.12]]) { g.strokeStyle = c; g.lineWidth = l * r * 0.5; g.beginPath(); g.ellipse(x, y, r * q, r * q * 0.27, rot, half ? 0 : Math.PI, half ? Math.PI : 2 * Math.PI); g.stroke(); } };
-    ring(false); ball(g, x, y, r, '#E9D2A0', () => { ['#D6B77E', '#F3E4BE', '#C9A56E', '#EBD5A6', '#D3B47F'].forEach((c, i) => { g.fillStyle = c; oval(g, x, y + (-0.62 + i * 0.33) * r, r * 1.1, r * 0.085, rot); g.fill(); }); }, 0.62); ring(true);
+    ring(false); globe(g, 'saturn', x, y, r, 1.04, now, 0, (t, c, q) => ball(t, c, c, q, '#E9D2A0', () => { ['#D6B77E', '#F3E4BE', '#C9A56E', '#EBD5A6', '#D3B47F'].forEach((f, i) => { t.fillStyle = f; oval(t, c, c + (-0.62 + i * 0.33) * q, q * 1.1, q * 0.085, rot); t.fill(); }); }, 0.62)); ring(true);
     ball(g, w * 0.25, 24 * u, 5 * u, '#E0A862', null, 0.62); ball(g, w * 0.33, 40 * u, 2.2 * u, '#DCE3EE', null, 0.6);
     for (let k = 0; k < 11; k++) { const yy = (67 + k * k * 0.33) * u, t = (0.7 + k * 0.42) * u; g.fillStyle = ['rgba(231,211,164,.42)', 'rgba(150,128,96,.5)', 'rgba(205,181,131,.36)'][k % 3]; g.fillRect(0, yy, w, t); }
     for (const [par, gap, y0, sp, z] of [[0.35, 21, 68, 9, 1.4], [0.8, 34, 77, 11, 2.6], [1.5, 62, 88, 11, 4.6]]) along(dist * par, gap * u, w, 12 * u, (q, i) => rock(g, q, (y0 + sp * noise1(i + gap)) * u, z * u * (0.6 + 0.8 * noise1(i + 9)), i, i, '#B7A98C', '#F5EFE0'));
   },
   nebula(g, w, h, u, dist, near, now) { // 갓 태어난 별과 먼지 기둥
-    skyFill(g, w, h, [[0, '#150B2A'], [1, '#2B1440']]); g.save(); g.globalCompositeOperation = 'lighter'; const W = w + 160 * u; const n = Math.ceil(W / (62 * u));
-    for (let i = 0; i < n * 2; i++) { const x = ((i * 31 * u + noise1(i + 1) * 50 * u - dist * 0.025) % W + W) % W - 80 * u; halo(g, x, (8 + 84 * noise1(i + 11)) * u, (36 + 30 * noise1(i + 21)) * u, ['214,70,150', '46,166,170', '116,82,226', '236,132,84'][i % 4], 0.2 + 0.1 * Math.sin(now * 0.0005 + i)); } g.restore(); stars(g, w, h, now, dist, w / 4);
+    const tw = 320 * u, off = (dist * 0.025) % tw, dust = nebulaDust(); for (let x = -off; x < w; x += tw) g.drawImage(dust, x, -60 * u, tw + 1, 162 * u); stars(g, w, h, now, dist, w / 4);
     along(dist * 0.045, 86 * u, w, 40 * u, (x, i) => { const y = (14 + 48 * noise1(i + 15)) * u, s = (5 + 6 * noise1(i + 16)) * u * (0.85 + 0.15 * Math.sin(now * 0.003 + i)); halo(g, x, y, s * 2.3, '255,244,220', 0.55); g.fillStyle = '#FFFDF4'; g.beginPath(); for (let k = 0; k < 8; k++) { const q = k % 2 ? s * 0.13 : s, a = k * Math.PI / 4; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); });
     for (const [dx, c] of [[-1.7, 'rgba(255,150,190,.6)'], [0.5, '#190B25']]) { g.fillStyle = c; g.beginPath(); along(dist * 0.13, 104 * u, w, 90 * u, (x, i) => { // 먼지 기둥: 위로 갈수록 가늘고 손가락처럼 갈라진다
       const t = (30 + 40 * noise1(i + 70)) * lerp(0.8, 1.12, near), lean = (noise1(i + 72) - 0.5) * 34; for (let k = 0; k < 13; k++) { const q = k / 12, r = (15 * (1 - q) * (1 - q) + 4.2 + 2.6 * noise1(i * 17 + k)) * u, y = (102 - t * q) * u, px = x + (lean * q * q + dx + 3.4 * (noise1(i * 13 + k) - 0.5)) * u; g.moveTo(px + r, y); g.arc(px, y, r, 0, 7); if (k > 6 && k < 11) { const s2 = (noise1(i + 74) > 0.5 ? 1 : -1) * (6 + 2.2 * (k - 6)), r2 = (4.4 - 0.5 * (k - 6)) * u; g.moveTo(px + s2 * u + r2, y - (k - 6) * 1.2 * u); g.arc(px + s2 * u, y - (k - 6) * 1.2 * u, r2, 0, 7); } }
@@ -436,7 +453,7 @@ const VIEW = {
   edge(g, w, h, u, dist, near, now) { // 검은 구멍. 별빛이 휘어 돈다
     skyFill(g, w, h, [[0, '#010103'], [1, '#0B0610']]); const r = lerp(13, 31, smooth(0, 1, near)) * u, x = w * 0.66, y = 47 * u; stars(g, w, h, now, dist, w / 4, 0.85);
     g.lineCap = 'round'; for (let i = 0; i < 46; i++) { const q = r * (1.75 + 3.6 * noise1(i + 2)) + 5 * u, a = noise1(i + 40) * 6.283 + now * 0.012 / (q / u) + dist * 0.0009, l = 0.16 + 0.3 * noise1(i + 9); g.strokeStyle = `rgba(215,226,255,${0.16 + 0.4 * noise1(i + 5)})`; g.lineWidth = (0.6 + 0.9 * noise1(i + 7)) * Math.max(1, u); g.beginPath(); g.arc(x, y, q, a, a + l); g.stroke(); }
-    halo(g, x, y, r * 3.1, '255,150,70', 0.42); const disk = (from, to) => { for (const [q, c, l] of [[2.65, 'rgba(190,74,34,.75)', 0.2], [2.2, 'rgba(240,142,58,.92)', 0.26], [1.75, 'rgba(255,214,140,.96)', 0.2]]) { g.strokeStyle = c; g.lineWidth = r * l; g.beginPath(); g.ellipse(x, y, r * q, r * q * 0.13, -0.13, from, to); g.stroke(); } };
+    glow(g, x, y, r * 3.1, '255,150,70', 0.42); const disk = (from, to) => { for (const [q, c, l] of [[2.65, 'rgba(190,74,34,.75)', 0.2], [2.2, 'rgba(240,142,58,.92)', 0.26], [1.75, 'rgba(255,214,140,.96)', 0.2]]) { g.strokeStyle = c; g.lineWidth = r * l; g.beginPath(); g.ellipse(x, y, r * q, r * q * 0.13, -0.13, from, to); g.stroke(); } };
     disk(Math.PI, 2 * Math.PI); disc(g, x, y, r * 1.02, '#000'); g.strokeStyle = 'rgba(255,196,120,.95)'; g.lineWidth = r * 0.14; g.beginPath(); g.arc(x, y, r * 1.14, Math.PI * 0.94, Math.PI * 1.98); g.stroke(); g.strokeStyle = 'rgba(255,240,210,.9)'; g.lineWidth = r * 0.045; g.beginPath(); g.arc(x, y, r * 1.05, 0, 7); g.stroke(); disk(0, Math.PI); g.lineCap = 'butt';
   }
 };

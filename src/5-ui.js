@@ -15,7 +15,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* ----- 저장: 막혀 있어도 게임은 그대로 된다 ----- */
 const KEY = 'musung.v1';
 const store = {
-  set: { sfx: 0.8, bgm: 0.5, mute: false, speed: 1, shake: true, calm: null, buzz: true, lefty: false },
+  set: { sfx: 0.8, bgm: 0.5, mute: false, speed: 1, shake: true, calm: null, buzz: true, stay: true, lefty: false },
   seen: {}, log: { items: {}, comps: {}, met: {}, pass: {}, runs: 0, clears: 0, edge: 0, far: 0, hit: 0 },
   dest: '', diff: 'normal', pass: 'none', nextSeed: '', run: null
 };
@@ -130,7 +130,6 @@ const Board = {
     this.finish(); const from = this.keys, k = 1 / pace(), t0 = performance.now();
     this.mods = o.mods || null; if (fast || calm()) { this.set(keys, this.mods); if (!fast && !o.quiet) Snd.clack(); return wait(calm() ? 280 : 0); }
     const cells = [], cols = new Set(), pow = o.power || 0, spin = 440 + 260 * pow;
-    if (!o.quiet) buzz([1, spin * k + 20, ...[0, 1, 2, 3].flatMap(() => [9, 120 * k - 9]), 16]); // 열이 하나씩 멈출 때마다 손에도 톡톡
     for (let i = 0; i < CELLS; i++) {
       const c = i % 5, r = Math.floor(i / 5);
       if (c === o.held || (o.only && !o.only.has(i))) { cells.push(null); continue; }
@@ -140,6 +139,7 @@ const Board = {
       if (!o.quiet && !cols.has(c)) { cols.add(c); for (let j = 1; j < at.length - 1; j++) Snd.tick((at[j] - t0) / 1000); Snd.clack((at[at.length - 1] - t0) / 1000); }
     }
     const last = cells.find((a, i) => a && i % 5 === 4), hot = o.late && last && last.at.length > 6 ? [last.at[last.at.length - 6], last.at[last.at.length - 1]] : null; if (hot && !o.quiet) Snd.hush((hot[0] - t0) / 1000, (hot[1] - hot[0]) / 1000);
+    if (!o.quiet) { const stops = cells.slice(0, 5).filter(Boolean).map(a => a.at[a.at.length - 1] - t0); buzz(stops.reduce((p, t, i) => [...p, Math.max(1, i ? t - stops[i - 1] - 9 : t - 24), i === stops.length - 1 ? 16 : 9], [24]).map(Math.round)); } // 덜컹 하고 돌기 시작해, 열이 하나씩 멈출 때마다 손에도 톡톡
     return new Promise(done => { this.anim = { cells, keys: keys.slice(), done, hot, wait: hot ? o.late : null }; this.kick(); });
   },
   finish() { if (!this.anim) return; const d = this.anim; this.anim = null; this.keys = d.keys; d.done(); this.kick(); }
@@ -159,10 +159,10 @@ function arrivalBoard(name) { // 종점: 행선지 둘레를 등불과 달로 �
 /* ----- 창밖 ----- */
 const dyeOf = p => { const h = p && (p.uni || p.back) ? (((p.uni || 1) - 1) * 70 + (p.back ? 165 : 0)) % 360 : 0; return h ? `hue-rotate(${h}deg)` : ''; }; // 거울 우주와 다음 우주는 색이 다르다
 const Scene = {
-  el: $('#scene'), g: null, dist: 400, speed: 1, sign: null, boost: 0, tun: -1e9, last: 0,
+  el: $('#scene'), g: null, dist: 400, speed: 1, sign: null, boost: 0, tun: -1e9, last: 0, q: 1, lag: 17, tick: 0, slow: 0, // q: 기기가 느리면 낮추는 풍경의 선명도
   at: { route: 'main' }, old: null, kind: '', t0: 0, dur: 1, near: 0, nearOld: 0, tmp: document.createElement('canvas'), // at: 지금 창밖, old: 막 떠나온 곳, near: 구역에 다가간 정도
   size() {
-    const d = Math.min(2, window.devicePixelRatio || 1), w = this.el.clientWidth, h = this.el.clientHeight; if (!w || (w === this.w && h === this.h)) return;
+    const w = this.el.clientWidth, h = this.el.clientHeight; if (!w) return; const d = Math.max(0.6, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(520000 / (w * h))) * this.q); if (w === this.w && h === this.h && d === this.d) return; // 큰 창에서는 점의 수를 줄여 끊기지 않게 한다
     this.w = w; this.h = h; this.H = Math.min(h, w / 1.1); this.top = h - this.H; this.el.width = Math.round(w * d); this.el.height = Math.round(h * d); this.g = this.el.getContext('2d'); this.g.setTransform(d, 0, 0, d, 0, 0); this.tmp.width = this.el.width; this.tmp.height = this.el.height; this.d = d; this.draw(performance.now());
   },
   go(p, now2) { // 창밖을 바꾼다. 종점을 떠날 때는 떠오르고, 거울 우주를 드나들 때는 창이 뒤집힌다
@@ -202,14 +202,22 @@ const Scene = {
     else if (this.kind === 'flip') { const c = Math.cos(Math.PI * k); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, 0); g.scale(Math.max(0.01, Math.abs(c)), 1); g.translate(-w / 2, 0); if (c > 0) this.paint(g, this.old, this.nearOld, now); else this.paint(g, this.at, this.near, now); g.restore(); }
     else if (this.kind === 'rise') { // 땅이 아래로 멀어지고, 비구름을 뚫고 올라간다
       const y = this.top + h * 1.7 * Math.pow(clamp(k / 0.62, 0, 1), 2.2), f = g.createLinearGradient(0, y - h * 1.5, 0, y); f.addColorStop(0, '#101A44'); f.addColorStop(1, SKY.dawn[0]); g.fillStyle = f; g.fillRect(0, 0, w, h); if (y < h) { g.save(); g.beginPath(); g.rect(0, y - 0.5, w, h); g.clip(); g.translate(0, y); if (this.old.back) { g.translate(w, 0); g.scale(-1, 1); } paintLand(g, w, this.H, 'dawn', this.dist); g.restore(); }
-      const a = smooth(0.5, 0.8, k); if (a > 0) this.over(this.at, this.near, now, a);
+      const a = smooth(0.5, 0.8, k); if (a >= 1) this.paint(g, this.at, this.near, now); else if (a > 0) this.over(this.at, this.near, now, a);
       const cu = Math.min(u, w / 135); if (k > 0.16 && k < 0.92) for (let i = 0; i < 14; i++) { const q = (k - 0.16) / 0.76 * (1.7 + noise1(i + 5)) - noise1(i + 9) * 1.1, r = (20 + 24 * noise1(i + 1)) * cu; if (q < -0.2 || q > 1.3) continue; g.fillStyle = `rgba(${i % 2 ? '226,214,226' : '196,190,214'},${0.82 * smooth(-0.2, 0.05, q) * (1 - smooth(0.95, 1.3, q))})`; const x = (noise1(i + 3) * 1.1 - 0.05) * w, yy = lerp(-55, 160, q) * u; g.beginPath(); for (const [dx, dy, s] of [[0, 0, 1], [0.9, 0.2, 0.72], [-0.95, 0.24, 0.66], [0.3, -0.45, 0.7]]) { g.moveTo(x + (dx + s) * r, yy + dy * r); g.arc(x + dx * r, yy + dy * r, r * s, 0, 7); } g.fill(); }
-    } else { this.paint(g, this.old, this.nearOld, now); this.over(this.at, this.near, now, smooth(0, 1, k)); }
+    } else { // 옛 풍경은 한 번만 찍어 두고 그 위에서 옅어지게 한다
+      const t = this.tmp.getContext('2d'); if (this.shotAt !== this.t0 || this.shotW !== this.tmp.width) { this.shotAt = this.t0; this.shotW = this.tmp.width; t.setTransform(this.d, 0, 0, this.d, 0, 0); this.paint(t, this.old, this.nearOld, now); }
+      this.paint(g, this.at, this.near, now); g.save(); g.globalAlpha = 1 - smooth(0, 1, k); g.drawImage(this.tmp, 0, 0, w, h); g.restore();
+    }
     if (this.sign) { const s = this.sign, sh = Math.min(this.H, w / 2.1), tall = sh < this.H, flip = this.old && this.kind === 'flip', back = flip && k < 0.5 ? this.old.back : this.at.back, sx = flip ? Math.max(0.01, Math.abs(Math.cos(Math.PI * k))) : 1, // 창이 세로로 길면 역 이름판을 작게 아래에 둔다
       q = clamp((now - s.t) / 1700, 0, 1), o = s.out ? clamp((now - s.out) / 1600, 0, 1) : 0; const x = w * ((w < 420 ? 0.69 : 0.73) + 1.200 * Math.pow(1 - q, 3) - 1.700 * o * o * o), up = this.old && this.kind === 'rise' ? h * 1.7 * Math.pow(clamp(k / 0.62, 0, 1), 2.2) : 0; g.save(); g.translate(w / 2 * (1 - sx), h - sh + up); g.scale(sx, 1); if (back) { g.translate(2 * x, 0); g.scale(-1, 1); } if (s.end) paintShip(g, tall ? w / 1.7 : sh, x - (tall ? w * 0.4 : Math.max(w * 0.46, 74 * sh / 100)), now, tall ? sh - w / 1.7 : 0); paintSign(g, w, sh, x, s.name); g.restore(); }
     const t = (now - this.tun) / 620; if (t >= 0 && t < 1) { g.fillStyle = '#020305'; g.fillRect(w * (1.050 - 2.700 * t), 0, w * 1.600, h); }
   },
-  frame(now) { requestAnimationFrame(t => Scene.frame(t)); if (document.hidden || !Scene.g || now - Scene.last < 32) return; Scene.step(now); if (!calm()) Scene.draw(now); }
+  frame(now) {
+    requestAnimationFrame(t => Scene.frame(t)); const gap = now - Scene.tick; Scene.tick = now; if (document.hidden || !Scene.g) return;
+    if (gap < 300) Scene.lag += (gap - Scene.lag) * 0.06;
+    if (Scene.lag < 45 || Scene.q < 0.5) Scene.slow = 0; else if (!Scene.slow) Scene.slow = now; else if (now - Scene.slow > 1200) { Scene.q *= 0.75; Scene.slow = 0; Scene.lag = 30; Scene.size(); } // 화면이 1초에 22번도 못 바뀌는 때가 이어지면 풍경을 조금 거칠게 그린다
+    if (now - Scene.last < 32) return; Scene.step(now); if (!calm()) Scene.draw(now);
+  }
 };
 
 const josa = (w, a, b) => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? a : b; // 받침이 있으면 a
@@ -226,7 +234,7 @@ const LINES = {
 };
 const SPACE_LINES = { // 종점 뒤에서 하는 말
   depart: ['출입문 닫습니다. 밖에는 공기가 없습니다.', '창문은 열지 마세요. 이번에는 진심입니다.', '걸어서 돌아가시려면 지금 내리셔야 합니다. 오래 걸립니다.', '여기부터는 무전이 안 됩니다. 저도 조금 심심합니다.', '정거장 사이가 멉니다. 빛으로도 한참 걸립니다.'],
-  arrive: ['운임 확인했습니다. 별도 요금은 없습니다. 별은 많지만요.', '이 역에서는 어제 한 분이 타셨습니다. 그게 손님이었습니다.', '정확하시군요. 여기까지 와서도 셈은 셈입니다.', '도장은 제가 찍겠습니다. 손을 놓으시면 떠다닙니다.', '잘 내셨습니다. 여기까지 표 없이 오신 분은 처음 봅니다.'],
+  arrive: ['운임 확인했습니다. 별도 요금은 없습니다. 별은 많지만요.', '이 역에는 시계가 없습니다. 그래서 늘 정시 도착입니다.', '정확하시군요. 여기까지 와서도 셈은 셈입니다.', '도장은 제가 찍겠습니다. 손을 놓으시면 떠다닙니다.', '잘 내셨습니다. 여기까지 표 없이 오신 분은 처음 봅니다.'],
   black: ['불이 나갔습니다. 원래도 밖은 어두웠습니다.', '별빛으로는 토큰을 못 찾습니다.', '금방 켜집니다. 토큰은 떠내려갔습니다.', '방금 지나간 건 구멍입니다. 다행히 작았습니다.'],
   over: ['여기서 내리시면 걸어서는 못 돌아가십니다.', '운임이 모자랍니다. 별은 구경하고 가셔도 됩니다.', '이 별은 이름이 없습니다. 저도 유감입니다.', '우주복은 분실물 보관소에 한 벌 있습니다. 조금 작습니다.'],
   back: ['아까 지나온 곳입니다. 방향만 반대입니다.', '역 이름은 거꾸로 읽으시면 됩니다.', '왼손잡이셨습니까? 아까는 아니셨는데요.', '제 이름표도 뒤집혔습니다. 원래도 안 읽으셨겠지만요.']
@@ -235,6 +243,7 @@ const HINTS = {
   zone: '종점 뒤로는 구역마다 규칙이 하나씩 붙습니다. 지금 구역의 규칙은 노선도 옆이나 모양표에서 볼 수 있습니다.',
   cart: '스탬프로 수하물을 사서 선반에 올리세요. 효과가 계속됩니다.',
   flip: '레버를 끝까지 당기세요. 같은 그림이 3칸 이상 이어지면 토큰입니다. 넘기기 버튼을 눌러도 됩니다.',
+  stay: '레버를 당긴 채로 있으면 이어서 돕니다. 멈추려면 놓으세요.',
   stop: `그만 넘기기를 누르면 라운드가 일찍 끝납니다. 남은 넘기기 ${CONFIG.leftoverPerStamp}번마다 스탬프 1개를 드립니다.`,
   hold: '집게를 누르면 그 열은 이번 넘기기에서 그대로 남습니다.',
   again: '노란 줄이 생긴 집게를 눌러 보세요. 세로로 이어진 열은 붙잡으면 다음에도 같은 점수가 납니다.',
@@ -253,10 +262,11 @@ const HINTS = {
   cell: '표가 붙은 칸은 특수 칸입니다. 점수가 난 모양에 들어 있으면 효과가 납니다.',
   button: '빨간 호출 버튼을 누르면 충전된 버튼 수하물이 한꺼번에 작동합니다.',
   snack: '맨 아래 간식은 선반에 올리지 않고 바로 먹습니다. 스탬프 하나면 되는 것도 있습니다.',
+  pack: '끈 표시가 붙은 두 수하물은 합칠 수 있습니다. 선반에서 눌러 보세요.',
   vary: '색 이름표가 붙은 수하물은 변종입니다. 같은 물건에 효과가 하나 더 붙어 있습니다.',
   evil: '정전 뒤에는 위험한 손님이 찾아옵니다. 받을 것도 크고 잃을 것도 큽니다. 혼자 앉아도 됩니다.'
 };
-let sayTimer = 0;
+let sayTimer = 0, hintAt = -1e9;
 const anyOf = a => a[Math.floor(Math.random() * a.length)], linesOf = k => (run && run.sec > 8 && SPACE_LINES[k]) || LINES[k];
 function say(t, hint) {
   if (linesOf(t)) t = anyOf(linesOf(t));
@@ -264,7 +274,7 @@ function say(t, hint) {
   if (q.offsetTop < g.offsetTop + g.offsetHeight && q.offsetLeft + q.offsetWidth > g.offsetLeft) q.classList.add('aside'); // 말이 길어 설정 버튼에 닿으면 옆으로 비킨다
   clearTimeout(sayTimer); sayTimer = setTimeout(() => $('#say').classList.add('off'), hint ? 15000 : 7000);
 }
-function hint(k) { if (store.seen[k]) return false; store.seen[k] = 1; say(HINTS[k], true); return true; }
+function hint(k) { if (store.seen[k]) return false; store.seen[k] = 1; say(HINTS[k], true); hintAt = performance.now(); return true; }
 
 /* ----- 화면 그리기 ----- */
 const withYeok = n => /역$/.test(n) ? n : n + '역';
@@ -337,7 +347,7 @@ function drawPlay() {
   $('#bFlip').innerHTML = `넘기기<small>${left > 0 ? `${left}번 남음` : '마지막'}</small>`; $('#bFlip').disabled = !busy && rd.left <= 0;
   const reach = canReach(); $('#bStop').classList.toggle('reach', reach); // 이자까지 더하면 지금 멈춰도 운임이 되는지
   $('#bStop').innerHTML = `그만 넘기기<small>${!rd.done ? '한 번 넘긴 뒤에' : reach ? `운임 달성${more ? `, ${svg(ICON.stamp, 'mini', '스탬프')}+${more}` : ''}` : more ? `스탬프 +${more}` : '보너스 없음'}</small>`; $('#bStop').disabled = !rd.done; delete $('#bStop').dataset.sure;
-  const g = view ? view.gauge : rd.gauge, p = busy ? null : blackoutChance(run, holdSel), near = g >= s.limit - 1 && !rd.black && !s.candle.length;
+  const g = view ? view.gauge : rd.gauge, p = busy ? null : blackoutChance(run, holdSel), near = g >= s.limit - 1 && !rd.black && !shielded(rd, s);
   const btns = run.shelf.filter(x => ITEM[x.id].btn), on = view && view.on != null ? view.on : ready(run).length, call = $('#bCall'); call.hidden = !btns.length; $('#acts').classList.toggle('has', !!btns.length);
   if (btns.length) { call.disabled = busy || !on || rd.black; call.innerHTML = `${svg(ICON.button)}<small>호출 ${on}/${btns.length}</small>`; call.setAttribute('aria-label', `호출 버튼. 충전된 버튼 수하물 ${on}개`); }
   const long = s.limit > 8, holds = ice ? '붙잡기 얼어붙음' : `붙잡기 <b class="n">${rd.holds}번</b> 남음`; $('#gauge').className = 'gauge' + (near || p > 0.3 ? ' bad' : '') + (long ? ' long' : '');
@@ -347,9 +357,9 @@ function drawPlay() {
 }
 function drawRack() {
   if (!run) return; const s = now(), cart = phase() === 'cart';
-  const sets = Object.entries(TAGS).filter(([k]) => s.tags[k]), n = Math.max(run.slots + run.shelf.length - usedSlots(run), run.shelf.length), two = n > 8;
+  const knots = cart ? new Set(packsOf(run).flatMap(z => z.of)) : new Set(), sets = Object.entries(TAGS).filter(([k]) => s.tags[k]), n = Math.max(run.slots + run.shelf.length - usedSlots(run), run.shelf.length), two = n > 8;
   const html = `<div class="rh"><p class="st">${svg(ICON.stamp, '', '스탬프')}스탬프 <b class="n">${run.stamps}</b></p>${sets.length ? `<button type="button" class="sets" data-act="sets" aria-label="세트 효과 보기">${sets.map(([k, t]) => { const lv = s.sets[k], goal = lv ? s.bigNeed : s.need; return `<span class="${lv === 2 ? 'on five' : lv ? 'on' : ''}" style="--c:var(--${k})"><em>${t.n}</em>${s.tags[k]}${lv === 2 ? '' : `<i>/${goal}</i>`}</span>`; }).join('')}</button>` : ''}<div class="peek"><button type="button" data-act="peek:tSym">그림표</button><button type="button" data-act="peek:tShp">모양표</button></div></div>
-  <div class="slots many${two ? ' two' : ''}" style="--n:${n};--h:${Math.ceil(n / 2)}">${Array.from({ length: n }, (_, i) => { const it = run.shelf[i]; if (!it) return `<div class="slot empty">빈 칸</div>`; const d = ITEM[it.id], va = VARS[it.va]; return `<button type="button" class="slot full${va ? ' va va-' + it.va : ''}" data-i="${i}" data-id="${it.id}" data-act="slot:${i}" style="--c:var(--${d.t})" aria-label="${va ? va.n + ' 변종 ' : ''}${d.n} ★${it.lv}, ${d.d(powerOf(it), it)}${d.btn ? (it.ch ? ', 충전됨' : ', 충전 안 됨') : ''}${d.uses ? `, ${it.n}번 남음` : ''}"><span class="pic">${svg(ITEM_ART[it.id])}${d.btn ? `<u class="ch${it.ch ? ' on' : ''}">${svg(ICON.bolt)}</u>` : d.uses ? `<u class="left n">${it.n}</u>` : ''}</span><em data-n="${it.lv}">${'★'.repeat(it.lv)}</em><b>${d.s || d.n}</b></button>`; }).join('')}</div>`;
+  <div class="slots many${two ? ' two' : ''}" style="--n:${n};--h:${Math.ceil(n / 2)}">${Array.from({ length: n }, (_, i) => { const it = run.shelf[i]; if (!it) return `<div class="slot empty">빈 칸</div>`; const d = ITEM[it.id], va = VARS[it.va]; return `<button type="button" class="slot full${d.of ? ' pack' : ''}${va ? ' va va-' + it.va : ''}" data-i="${i}" data-id="${it.id}" data-act="slot:${i}" style="--c:var(--${d.t})" aria-label="${va ? va.n + ' 변종 ' : ''}${d.n} ★${it.lv}, ${d.d(powerOf(it), it)}${d.btn ? (it.ch ? ', 충전됨' : ', 충전 안 됨') : ''}${d.uses ? `, ${it.n}번 남음` : ''}${knots.has(it.id) ? ', 합칠 수 있음' : ''}"><span class="pic">${svg(ITEM_ART[it.id])}${knots.has(it.id) ? `<u class="tie">${svg(ICON.tie)}</u>` : ''}${d.btn ? `<u class="ch${it.ch ? ' on' : ''}">${svg(ICON.bolt)}</u>` : d.uses ? `<u class="left n">${it.n}</u>` : ''}</span><em data-n="${it.lv}">${'★'.repeat(it.lv)}</em><b>${d.s || d.n}</b></button>`; }).join('')}</div>`;
   if (rack.shown !== html || rack.querySelector('.drag')) { rack.innerHTML = html; rack.shown = html; } rack.classList.toggle('cart', cart); app.classList.toggle('deep', two);
 }
 
@@ -360,10 +370,12 @@ function odds(a, b, tun = true) { // 더 자주 나온다는 말이 실제로 �
   if (tun && Math.abs(b.tw - a.tw) > 1e-9) out.push(`터널 ${r1(a.tw / a.total * 100)}% → ${r1(b.tw / b.total * 100)}%`);
   return out;
 }
-const nameOf = id => (ITEM[id] || COMP[id]).s || (ITEM[id] || COMP[id]).n;
+const nameOf = id => (ITEM[id] || COMP[id]).s || (ITEM[id] || COMP[id]).n, wa = (w, a = '과', b = '와') => w + josa(w, a, b), ro = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 % 8 ? '으로' : '로');
+const tagName = d => d.t2 && d.t2 !== d.t ? `${wa(TAGS[d.t].n)} ${TAGS[d.t2].n}` : TAGS[d.t].n, kindOf = d => `${tagName(d)} (${RARITY[d.r]})`;
+const via = id => owned(run, id) || !ITEM[id] ? id : (run.shelf.find(x => ITEM[x.id].of && ITEM[x.id].of.includes(id)) || { id }).id; // 합친 뒤에는 꾸러미가 재료 대신 일한다
 function preLine(id, list) { // 고르기 전에 볼 것: 지금 가진 것 가운데 서로 힘을 키우는 짝, 그리고 달라지는 숫자
-  const w = matesOf(run, id).map(nameOf), m = w.length > 2 ? [w[0], `${w[1]} 외 ${w.length - 2}개`] : w, all = [...(m.length ? [`<b>${m.join(', ')}${josa(m[m.length - 1], '과', '와')} 잘 맞음</b>`] : []), ...list.map(x => `<span${x.length > 24 ? ' class="wr"' : ''}>${x}</span>`)];
-  return all.length ? `<p class="pre">${all.join(' ')}</p>` : '';
+  const z = CONFIG.packs && ITEM[id] && !owned(run, id) ? run.shelf.map(x => recipeOf(x.id, id)).filter(Boolean) : [], parts = z.flatMap(x => x.of), w = matesOf(run, id).filter(x => !parts.includes(x)).map(nameOf), m = w.length > 2 ? [w[0], `${w[1]} 외 ${w.length - 2}개`] : w, all = [...z.map(x => `<b class="pk">${wa(nameOf(x.of.find(k => k !== id)))} 합치면 ${x.n}</b>`), ...(m.length ? [`<b>${m.join(', ')}${josa(m[m.length - 1], '과', '와')} 잘 맞음</b>`] : []), ...list.map(x => `<span${x.length > 24 ? ' class="wr"' : ''}>${x}</span>`)];
+  return all.length ? `<p class="pre${z.length && m.length ? ' both' : ''}">${all.join(' ')}</p>` : '';
 }
 function compOdds(id) { const t = { ...run, sec: run.sec + (run.phase === 'guest' ? 0 : 1) }; return preLine(id, odds(calc(t, 'main'), calc({ ...t, comps: { ...run.comps, [id]: (run.comps[id] || 0) + 1 } }, 'main'))); }
 function previewText(id) { // 사면 실제로 무엇이 달라지는지
@@ -372,6 +384,11 @@ function previewText(id) { // 사면 실제로 무엇이 달라지는지
   if (o || usedSlots(run) < run.slots) for (const k in TAGS) if (b.sets[k] > a.sets[k]) out.push(`${TAGS[k].n} ${b.sets[k] === 2 ? '5개 세트' : '세트'} 완성: ${b.sets[k] === 2 ? TAGS[k].big : TAGS[k].set}`);
   return preLine(id, out);
 }
+const fareTag = k => { const x = Math.round((CONFIG.difficulty[k] - 1) * 100); return x ? `운임 ${x > 0 ? '+' : ''}${x}%` : '기본 운임'; }; // 난이도마다 운임이 얼마나 다른지
+const crowd = (c, n) => { // 같은 손님이 여럿이면 모두 합쳐 얼마인지
+  if (n < 2 || c.once) return ''; const t = c.d.split(', 대신 선반')[0];
+  const all = c.id === 'robot' ? `라운드의 마지막 넘기기 점수 ×${1 + 2 * n}` : c.id === 'singer' ? `라운드의 첫 넘기기에 난 모양이 ${2 * n}번 더 울린다` : c.id === 'fogman' ? `귤과 달걀이 ${r1(100 * 0.5 ** n)}%만 나온다` : /확률/.test(t) ? t.replace(/(\d+)%/, (_, x) => x * n + '%') : /[+-]\d/.test(t) ? t.replace(/([+-])(\d+(?:\.\d+)?)/g, (_, s, x) => s + r2(x * n)) : ''; return all ? `<em>모두 합쳐: ${all}</em>` : '';
+};
 const haveStamps = () => `<p class="have">${svg(ICON.stamp, '', '가진 스탬프')}<b class="n">${run.stamps}</b></p>`;
 const callFoot = () => `<footer><button class="btn alt" type="button" data-act="call" ${run.stamps < callCost(run) ? 'disabled' : ''}>다른 손님 부르기<small>스탬프 ${callCost(run)}</small></button>${run.phase === 'guest' ? '' : `<button class="btn alt" type="button" data-act="comp:">혼자 앉기<small>스탬프 +${CONFIG.stampAlone}</small></button>`}</footer>`;
 const riderList = () => `<div class="picks" tabindex="-1" data-focus>${run.offer.map(id => { const c = COMP[id]; return `<button class="rider${c.evil ? ' evil' : ''}" type="button" data-pick data-act="comp:${id}">${svg(COMP_ART[id])}<span><h3>${c.n}${c.risk ? '<small>위험</small>' : ''}${run.comps[id] && !c.once ? '<small style="color:var(--moss-t)">또 만남</small>' : ''}</h3><p>${c.d}</p>${compOdds(id)}<q>“${c.q}”</q></span></button>`; }).join('')}</div>`;
@@ -381,9 +398,9 @@ const descOf = x => ITEM[x.id].d(powerOf(x), x), vaTag = va => VARS[va] ? `<b cl
 const SHEETS = {
   title() {
     const s = store.run;
-    return `<p class="intro">${s ? `${s.sec}구간까지 타고 온 열차가 있습니다. 새로 타면 그 판은 지워집니다.` : '표 없이 탄 야간열차. 표시판을 넘겨 토큰을 모으고, 역마다 오르는 운임을 내며 종점까지 가 보세요.'}</p>
+    return `<p class="intro">${s ? `새로 타면 ${s.sec}구간까지 온 판은 지워집니다.` : '표 없이 탄 야간열차. 표시판을 넘겨 토큰을 모으고, 역마다 오르는 운임을 내며 종점까지 가 보세요.'}</p>
     ${s ? `<button class="btn go" type="button" data-act="resume">이어 타기<small>${s.sec}구간, 행선지 ${esc(s.dest)}</small></button>` : ''}<div class="ask" id="ask">${svg(CONDUCTOR)}<div><label class="q" for="inDest">어디까지 가십니까?</label><input type="text" id="inDest" maxlength="8" autocomplete="off" enterkeyhint="go" placeholder="집" value="${esc(store.dest)}"></div>
-    <div class="span go2"><fieldset class="seg"><legend class="hide">난이도</legend>${[['easy', '쉬움', '운임 -20%'], ['normal', '보통', '기본 운임'], ['hard', '어려움', '운임 +25%']].map(([k, n, d]) => `<label><input type="radio" name="diff" id="diff-${k}" value="${k}" ${store.diff === k ? 'checked' : ''}><span>${n}<small>${d}</small></span></label>`).join('')}</fieldset>
+    <div class="span go2"><fieldset class="seg"><legend class="hide">난이도</legend>${[['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']].map(([k, n]) => [k, n, fareTag(k)]).map(([k, n, d]) => `<label><input type="radio" name="diff" id="diff-${k}" value="${k}" ${store.diff === k ? 'checked' : ''}><span>${n}<small>${d}</small></span></label>`).join('')}</fieldset>
     <button class="btn ${s ? 'alt' : 'go'}" type="button" data-act="board" ${main}>${s ? '새로 타기' : '열차 타기'}</button></div></div>
     <div class="row three"><button class="btn alt" type="button" data-act="passes">승차권<small id="passNow">${PASS[store.pass].n}</small></button><button class="btn alt" type="button" data-act="howto">게임 방법</button><button class="btn alt" type="button" data-act="journal">운행 일지</button></div>`;
   },
@@ -394,9 +411,9 @@ const SHEETS = {
     const row = id => {
       if (!id) return `<div class="tag sold"><span class="pic">${svg(ICON.cart)}</span><p>선반에 올렸습니다.</p></div>`;
       const d = ITEM[id], o = owned(run, id), lv = o ? o.lv + 1 : 1, no = buyBlock(run, id), pre = previewText(id), kept = run.keep === id, va = varOf(run, id), v = VARS[va], p = priceOf(run, id), now2 = powerOf({ id, lv, va: (o && o.va) || va });
-      const full = no === 'full' || (no === 'stamps' && !o && usedSlots(run) >= run.slots && va !== 'feather'), can = full && run.shelf.some((_, i) => canSwap(run, i, id)), price = `<small>스탬프 ${p < d.p ? `<s>${d.p}</s> ` : ''}${p}</small>`;
+      const full = no === 'full' || (no === 'stamps' && !o && usedSlots(run) >= run.slots && va !== 'feather'), can = full && run.shelf.some((_, i) => canSwap(run, i, id)), tie = full && canJoin(run, id), price = `<small>스탬프 ${p < d.p ? `<s>${d.p}</s> ` : ''}${p}</small>`;
       return `<article class="tag r-${d.r}${kept ? ' kept' : ''}${v ? ' va va-' + va : ''}"><button type="button" class="pic" data-act="keep:${id}" aria-pressed="${kept}" aria-label="${d.n} 맡기기">${svg(ITEM_ART[id])}<span>${kept ? '맡김' : '맡기기'}</span></button><div><h3>${d.n}${o ? ` <span class="star">★${o.lv}→★${lv}</span>` : ''} <small>${TAGS[d.t].n}<i> (${RARITY[d.r]})</i></small></h3><p>${d.d(now2, o)}</p>${v ? `<p class="vn">${vaTag(va)}${o && o.va ? '이미 다른 변종이 붙어 있음' : v.s || v.d}</p>` : ''}${pre}</div>
-      ${full ? `<button class="btn" type="button" data-pick data-act="trade:${id}" ${can ? '' : 'disabled'} aria-label="${d.n} 바꿔 올리기, 스탬프 ${p}">바꾸기${price}</button>` : `<button class="btn" type="button" data-pick data-act="buy:${id}" ${no ? 'disabled' : ''} aria-label="${d.n} ${o ? '별 올리기' : '사기'}, 스탬프 ${p}">${o ? '★ 올리기' : '사기'}${price}</button>`}</article>`;
+      ${tie ? `<button class="btn" type="button" data-pick data-act="trade:${id}" aria-label="${d.n} 사서 합치기, 스탬프 ${p}와 ${fmt(packCost(run))}토큰">합치기${price}</button>` : full ? `<button class="btn" type="button" data-pick data-act="trade:${id}" ${can ? '' : 'disabled'} aria-label="${d.n} 바꿔 올리기, 스탬프 ${p}">바꾸기${price}</button>` : `<button class="btn" type="button" data-pick data-act="buy:${id}" ${no ? 'disabled' : ''} aria-label="${d.n} ${o ? '별 올리기' : '사기'}, 스탬프 ${p}">${o ? '★ 올리기' : '사기'}${price}</button>`}</article>`;
     };
     const q = SNACK[run.snack], cost = rollCost(run);
     return `<header><div><h2>간식 카트가 왔습니다</h2><p class="lead">${run.shelf.length ? '선반의 수하물을 눌러 팔거나 옮기세요.' : '첫 수하물을 하나 골라 보세요.'}</p></div>${haveStamps()}</header>
@@ -404,12 +421,12 @@ const SHEETS = {
     <footer><button class="btn alt" type="button" data-act="reroll" ${run.stamps < cost ? 'disabled' : ''}>다시 부르기<small>스탬프 ${cost}</small></button><button class="btn go" type="button" data-act="go" ${main}>${run.round + 1}라운드 시작</button></footer>`;
   },
   settle() {
-    const o = run.last, fare = fareFor(run), left = roundsLeft(run), ok = run.wallet >= fare, hammer = owned(run, 'hammer');
+    const o = run.last, fare = fareFor(run), left = roundsLeft(run), ok = run.wallet >= fare, hammer = hammerOf(run);
     const st = [o.base ? `라운드 ${o.base}` : '', o.left ? `그만 넘기기 ${o.left}` : '', o.sticker ? `여행사 스티커 ${o.sticker}` : ''].filter(Boolean).join(', ');
     const li = (t, v, c = '') => `<div class="${c}"><dt>${t}</dt><dd>${v}</dd></div>`;
     return `<div class="slip"><h2>${o.black ? '정전으로 라운드가 끝났습니다' : `${run.round}라운드 정산`}</h2><dl>${o.lost ? li('어둠 속에서 놓친 토큰', '-' + fmt(o.lost), 'bad') : ''}${li('손에 들고 온 토큰', '+' + fmt(o.hand))}${o.encore ? li(`막차 시간표 (마지막 점수 ${o.encoreN}번 더)`, '+' + fmt(o.encore), 'good') : ''}${o.rate ? li(o.capped ? `이자 (운임의 ${pct(CONFIG.loopInterestCap)}까지)` : `이자 ${pct(o.rate)}`, '+' + fmt(o.interest)) : li('이자', '없음')}${li('지갑', fmt(run.wallet), 'tot')}${li('이번 운임', fmt(fare), ok ? 'good' : 'bad')}${li(`스탬프 (${st})`, '+' + (o.base + o.left + o.sticker))}${o.umb ? li('비닐우산: 우산 그림값', '+' + r2(o.umb), 'good') : ''}${o.gone ? li(o.gone.map(nameOf).join(', '), '다 녹음', 'bad') : ''}${o.charged ? li('손 발전기', o.charged.length + '개 충전', 'good') : ''}</dl></div>
-    <p class="lead">${ok ? (left ? `운임이 모였습니다. 지금 출발하면 스탬프 ${left * CONFIG.stampPerSkippedRound}개를 더 받고 ${fmt(run.wallet - fare)}토큰이 남습니다.` : `운임을 내면 ${fmt(run.wallet - fare)}토큰이 남습니다.`) + (run.sec % 8 === 0 ? '' : ` 다음 운임은 ${fmt(fareAt(run, run.sec + 1))}입니다.`) : left ? `운임까지 ${fmt(fare - run.wallet)}토큰 남았습니다. 라운드가 ${left}번 더 있습니다.` : `운임이 ${fmt(fare - run.wallet)}토큰 모자랍니다.${hammer ? ' 비상 망치로 한 번 통과할 수 있습니다.' : ''}`}</p>
-    <footer>${left ? `${ok ? `<button class="btn alt" type="button" data-act="pay">일찍 출발<small>스탬프 +${left * CONFIG.stampPerSkippedRound}</small></button>` : ''}<button class="btn go" type="button" data-act="next" ${main}>다음 라운드</button>` : `<button class="btn go" type="button" data-act="pay" ${main}>${ok ? `운임 ${fmt(fare)} 내기` : hammer ? '비상 망치로 통과하기' : '여기서 내리기'}</button>`}</footer>`;
+    <p class="lead">${ok ? (left ? `운임이 모였습니다. 지금 출발하면 스탬프 ${left * CONFIG.stampPerSkippedRound}개를 더 받고 ${fmt(run.wallet - fare)}토큰이 남습니다.` : `운임을 내면 ${fmt(run.wallet - fare)}토큰이 남습니다.`) + (run.sec % 8 === 0 ? '' : ` 다음 운임은 ${fmt(fareAt(run, run.sec + 1))}입니다.`) : left ? `운임까지 ${fmt(fare - run.wallet)}토큰 남았습니다. 라운드가 ${left}번 더 있습니다.` : `운임이 ${fmt(fare - run.wallet)}토큰 모자랍니다.${hammer ? ` ${ro(nameOf(hammer.id))} 한 번 통과할 수 있습니다.` : ''}`}</p>
+    <footer>${left ? `${ok ? `<button class="btn alt" type="button" data-act="pay">일찍 출발<small>스탬프 +${left * CONFIG.stampPerSkippedRound}</small></button>` : ''}<button class="btn go" type="button" data-act="next" ${main}>다음 라운드</button>` : `<button class="btn go" type="button" data-act="pay" ${main}>${ok ? `운임 ${fmt(fare)} 내기` : hammer ? `${ro(nameOf(hammer.id))} 통과하기` : '여기서 내리기'}</button>`}</footer>`;
   },
   arrive() {
     const o = run.last || {}, got = (o.station || 0) + (o.skip || 0) + (o.route || 0) + (o.walnut || 0) + (o.coupon || 0), evil = run.offer.some(id => COMP[id] && COMP[id].evil);
@@ -439,7 +456,7 @@ const SHEETS = {
 // 여덟 역마다 한 번씩 내릴 수 있다: 종점, 우주 끝, 거꾸로 된 종점, 다음 우주의 끝
 function ENDS(sec) {
   const k = sec / 8, uni = Math.ceil((k - 1) / 2), C = CONFIG, rate = k > 1 ? C.mirrorGrowth : C.spaceGrowth;
-  if (k === 1) return { rate, come: '다 왔습니다. 밖은 벌써 아침입니다.', bye: '비가 그쳤습니다. 우산은 두고 내리지 마세요.', lead: '종점입니다. 맞은편 승강장에는 우주선이 서 있습니다. 배가 아니라 노선입니다. 우주 끝까지 갑니다.', go: '우주선 타기', say: `우주선으로 갈아타시겠습니다. 이제 운임은 역마다 ${rate}배가 되고, 이자는 운임의 ${pct(C.loopInterestCap)}까지만 드립니다.` };
+  if (k === 1) return { rate, come: '다 왔습니다. 밖은 벌써 아침입니다.', bye: '비가 그쳤습니다. 우산은 두고 내리지 마세요.', lead: '종점입니다. 맞은편 승강장에는 우주선이 서 있습니다. 배가 아니라 노선입니다. 우주 끝까지 갑니다.', go: '우주선 타기', say: `우주선으로 모시겠습니다. 이제 운임은 역마다 ${rate}배가 되고, 이자는 운임의 ${pct(C.loopInterestCap)}까지만 드립니다.` };
   if (k % 2 === 0) return { rate, come: uni > 1 ? `${uni}번째 우주의 끝입니다. 이쯤 되면 제가 표를 사 드려야 할 것 같습니다.` : '우주 끝입니다. 여기까지 태워 드린 손님은 처음입니다.', bye: '더 가실 분은 안 계시지요. 계시는군요.', lead: `${uni > 1 ? `${uni}번째 우주의 끝입니다.` : '우주 끝입니다. 더 갈 곳이 없습니다.'} 선로는 검은 구멍을 한 바퀴 돌아 거울 속으로 이어집니다.`, go: '거울 속으로 가기', say: `꽉 잡으세요. 거울 속에서는 운임이 역마다 ${rate}배가 됩니다.` };
   return { rate, come: '이상합니다. 저희가 떠난 곳으로 돌아왔습니다.', bye: '여기서 내리시면 오른손이 왼손이 됩니다. 잘 생각하세요.', lead: '떠난 곳과 똑같이 생겼는데 모든 것이 거꾸로입니다. 거울 우주의 종점입니다.', go: '다음 우주로 가기', say: `${uni + 1}번째 우주로 갑니다. 이번에도 표는 없으시군요.` };
 }
@@ -476,9 +493,10 @@ function refresh(focus) {
 function meter(v, label) { const e = $('#mVal'); e.textContent = typeof v === 'number' ? fmt(v) : v; if (label) $('#mLabel').textContent = label; e.classList.remove('pop'); if (v && !calm()) { void e.offsetWidth; e.classList.add('pop'); } }
 function blink(cls) { const d = $('#dark'); d.className = 'dark'; if (calm()) return; void d.offsetWidth; d.className = 'dark ' + cls; }
 function ping(id) { // 선반의 수하물이나 함께 탄 손님이 힘을 낸 순간
+  id = via(id);
   if (!calm()) for (const el of document.querySelectorAll(`[data-id="${id}"]`)) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); }
 }
-const ringName = id => id === 'echo' ? '메아리 칸' : nameOf(id), names = list => [...new Set(list)].map(nameOf).join(', ');
+const ringName = id => id === 'echo' ? '메아리 칸' : nameOf(via(id)), names = list => [...new Set(list)].map(nameOf).join(', ');
 // 표시판 위의 풀이 칸. 긴 글부터 넣어 보고 칸을 넘치면 더 짧은 글로 바꾼다
 function log(...list) { const el = $('#log'), box = el.parentElement; for (const t of list) { el.innerHTML = t; if (el.offsetHeight <= box.clientHeight && el.scrollWidth <= el.clientWidth + 1) break; } }
 function writeLog(ev) {
@@ -493,18 +511,18 @@ function writeLog(ev) {
 function notesOf(ev) {
   const has = id => ev.pops.includes(id), out = [];
   if (ev.stamps) out.push(['punch', `도장 칸에서 스탬프 ${ev.stamps}개를 받았습니다.`]);
-  if (ev.safe) out.push(['safe', `금고 열쇠로 이자 ${fmt(ev.safe)}토큰을 받았습니다.`]);
-  if (has('popper')) out.push(['popper', '뻥튀기가 터져 그림값이 올랐습니다.']);
+  if (ev.safe) out.push(['safe', `${ro(nameOf(via('safe')))} 이자 ${fmt(ev.safe)}토큰을 받았습니다.`]);
+  if (has('popper')) out.push(['popper', `${nameOf(via('popper'))}${josa(nameOf(via('popper')), '이', '가')} 터져 그림값이 올랐습니다.`]);
   if (has('ink')) out.push(['ink', '잉크가 번져 모양 배수가 올랐습니다.']);
   if (has('badge')) out.push(['badge', '별 배지가 빛나 전체 배수가 올랐습니다.']);
   if (ev.sparks) out.push([ev.sparks[0], `전지 칸이 ${names(ev.sparks)}${josa(names(ev.sparks), '을', '를')} 충전했습니다.`]);
   if (ev.wick) out.push(['wick', '심지가 타올라 어둠이 걷혔습니다.']);
   if (ev.key) out.push(['key', '태엽이 감겨 한 번 더 넘길 수 있습니다.']);
-  if (ev.twin) out.push(['twins', '쌍둥이 인형 덕분에 한 번 더 넘길 수 있습니다.']);
+  if (ev.twin) out.push(['twins', `${nameOf(via('twins'))} 덕분에 한 번 더 넘길 수 있습니다.`]);
   if (ev.gone.length) out.push([null, `${names(ev.gone)}${josa(names(ev.gone), '을', '를')} 다 썼습니다.`]);
   return out;
 }
-const EARLY = ['coin', 'chili', 'peas']; // 표시판이 돌기 전에 확률로 터지는 것
+const EARLY = ['coin', 'chili', 'peas', 'beanbag']; // 표시판이 돌기 전에 확률로 터지는 것
 async function flipOnce() {
   const rd = run.rd, fare = fareFor(run), hand0 = rd.hand, dark0 = rd.gauge, left0 = rd.left, on0 = ready(run).length, ev = flip(run, holdSel); if (!ev) return;
   const early = ev.pops.filter(id => EARLY.includes(id));
@@ -520,7 +538,7 @@ async function flipOnce() {
     Snd.cut(); $('#dark').className = 'dark on'; writeLog(ev); view.hand = rd.hand; drawFare(); await wait(1000); blink('back'); await wait(450); $('#dark').className = 'dark'; say('black'); hint('tunnel');
     return closeRound();
   }
-  if (ev.saved) { ping('candle'); Snd.ring(0); view.gauge = 0; drawPlay(); say('불이 꺼지려는 순간 양초가 대신 탔습니다.'); await wait(420); }
+  if (ev.saved) { const lamp = ev.pops.includes('lantern'); ping(lamp ? 'lantern' : 'candle'); Snd.ring(0); view.gauge = 0; drawPlay(); say(lamp ? '불이 꺼지려는 순간 등잔이 다시 타올랐습니다.' : '불이 꺼지려는 순간 양초가 대신 탔습니다.'); await wait(420); }
   if (!ev.shapes.length) { meter(ev.tip || '꽝', ev.tip ? '꽝, 빈 병 값' : '이번 넘기기'); Snd.miss(); if (ev.tip) { ping('bottle'); view.hand = hand0 + ev.tip; drawFare(); } writeLog(ev); await wait(260); if (run.miss >= CONFIG.pityFrom) hint('pity'); }
   else {
     const beats = ev.shapes.flatMap(x => [null, ...x.why].map(why => [x, why])), many = beats.length > 16 ? Math.ceil(beats.length / 16) : 1; let acc = 0; // 모양 하나가 여러 번 울리면 그만큼 되풀이한다
@@ -530,7 +548,7 @@ async function flipOnce() {
       if (why) { ping(why); Snd.ring(k); } else Snd.chime(k); await wait(k < 5 ? 250 : Math.max(60, 250 * Math.pow(0.8, k - 4)));
     }
     Board.mark = null; Board.kick();
-    for (let i = 0; i < ev.steps.length; i++) { const [t, n, id] = ev.steps[i]; acc *= n; meter(acc, `${t} ×${r2(n)}`); if (id) ping(id); Snd.mult(i); await wait(290); }
+    for (let i = 0; i < ev.steps.length; i++) { const [t0, n, id] = ev.steps[i], t = id && via(id) !== id && ITEM[id] && t0 === nameOf(id) ? nameOf(via(id)) : t0; acc *= n; meter(acc, `${t} ×${r2(n)}`); if (id) ping(id); Snd.mult(i); await wait(290); }
     meter(ev.pay, '이번 넘기기'); if (ev.pay) Snd.sum(); writeLog(ev); view.hand = rd.hand; drawFare();
     if (ev.pay >= fare * 0.5) { Snd.whistle(); Scene.boost = performance.now() + 2600; say('big'); if (store.set.shake && !calm()) { const r = $('#rig'); r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake'); } await wait(420); }
   }
@@ -556,7 +574,7 @@ function buzz(p) {
 }
 const Lever = {
   el: $('#lever'), well: $('.lv-well'), knob: $('.lv-knob'), rod: $('.lv-rod'), n: $('#lvN'),
-  span: 110, p: 0, v: 0, upAt: -1e9, notch: 0, grab: null, auto: 0, raf: 0, t: 0, want: false, power: 0, // p: 0은 맨 위, 1은 맨 아래
+  span: 110, p: 0, v: 0, upAt: -1e9, notch: 0, grab: null, auto: 0, raf: 0, t: 0, want: false, power: 0, cold: false, wait: 0, // p: 0은 맨 위, 1은 맨 아래. cold: 이미 돌렸으니 다시 올라갈 때까지 플랩은 들썩이지 않는다
   size() { const h = this.well.clientHeight; if (!h) return; this.span = clamp(h - this.knob.offsetHeight - 16, 60, innerWidth < 680 || lying.matches ? 112 : 150); this.el.style.setProperty('--s', this.span + 'px'); this.paint(); },
   paint() { // 손잡이가 축을 따라 앞으로 넘어온다: 가운데를 지날 때 가장 가깝고 크다
     const a = (this.p - 0.5) * 2, y = a * this.span / 2, k = 0.9 + 0.17 * Math.sqrt(Math.max(0, 1 - a * a * 0.8)), x = this.grab && this.grab.heavy && !calm() ? Math.sin(this.p * 90) * 1.3 : 0;
@@ -564,28 +582,35 @@ const Lever = {
   },
   put(p) { // 손잡이를 옮긴다. 내려가면서 눈금을 지날 때마다 걸린다
     const n = Math.floor(p / 0.18); if (n > this.notch && p < 0.97 && this.grab) { Snd.ratchet(n, this.grab.heavy); buzz(7); } this.notch = n; this.p = p; this.paint();
-    Board.lift = busy || calm() ? 0 : clamp(p, 0, 1); Board.kick();
+    if (p < 0.3) this.cold = false; Board.lift = busy || calm() || this.cold ? 0 : clamp(p, 0, 1); Board.kick();
   },
   down(e) {
     if (phase() !== 'flip' || (e.pointerType === 'mouse' && e.button) || this.grab || (!busy && run.rd.left <= 0)) return; e.preventDefault(); try { this.el.setPointerCapture(e.pointerId); } catch { /* 캡처가 안 돼도 끌기는 된다 */ }
-    this.auto = 0; this.v = 0; this.grab = { id: e.pointerId, y: e.clientY, p: this.p, t: performance.now(), far: 0, ly: e.clientY, lt: performance.now(), vy: 0, armed: true, heavy: risky() }; this.el.classList.add('held'); Snd.click(); // heavy: 정전 위험이 크면 뻑뻑하다
+    this.auto = 0; this.v = 0; this.grab = { id: e.pointerId, y: e.clientY, p: this.p, t: performance.now(), far: 0, ly: e.clientY, lt: performance.now(), vy: null, armed: true, heavy: risky() }; this.el.classList.add('held'); Snd.click(); // heavy: 정전 위험이 크면 뻑뻑하다
   },
   move(e) {
-    const g = this.grab; if (!g || e.pointerId !== g.id) return; const t = performance.now(), dt = Math.max(1, t - g.lt); g.vy = g.vy * 0.5 + (e.clientY - g.ly) / dt * 0.5; g.ly = e.clientY; g.lt = t; g.far = Math.max(g.far, Math.abs(e.clientY - g.y));
+    const g = this.grab; if (!g || e.pointerId !== g.id) return; const t = performance.now(), dt = Math.max(1, t - g.lt), v = (e.clientY - g.ly) / dt; g.vy = g.vy == null ? v : (g.vy + v) / 2; g.ly = e.clientY; g.lt = t; g.far = Math.max(g.far, Math.abs(e.clientY - g.y));
     const p = g.p + (e.clientY - g.y) / this.span * (g.heavy ? 0.68 : 1); this.put(p > 1 ? 1 + Math.min(0.05, (p - 1) * 0.12) : p < 0 ? Math.max(-0.05, p * 0.12) : p);
     if (g.armed && this.p >= 0.93) { g.armed = false; this.fire(clamp(g.vy / 1.6, 0, 1)); } else if (!g.armed && this.p < 0.3) { g.armed = true; g.heavy = risky(); g.y = e.clientY; g.p = this.p; } // 손을 떼지 않고 올렸다가 다시 당겨도 된다
   },
   up(e) {
-    const g = this.grab; if (!g || e.pointerId !== g.id) return; this.grab = null; this.upAt = performance.now(); this.el.classList.remove('held'); // upAt: 놓을 때 따라오는 클릭이 도는 것을 건너뛰지 않게
-    if (e.type === 'pointerup' && g.armed) { // 살짝 누르면 저절로, 확 잡아채면 놓아도 끝까지 내려간다
-      if (g.far < 8 && performance.now() - g.t < 400) return ACTS.flip(); if (this.p > 0.4 && g.vy > 0.55) { this.p = Math.max(this.p, 0.7); return this.fire(clamp(g.vy / 1.6, 0, 1), true); }
+    const g = this.grab; if (!g || e.pointerId !== g.id) return; this.grab = null; this.unstay(); this.upAt = performance.now(); this.el.classList.remove('held'); // upAt: 놓을 때 따라오는 클릭이 도는 것을 건너뛰지 않게
+    if (e.type === 'pointerup' && g.armed) { // 살짝 누르면 저절로, 확 잡아채면 놓아도 끝까지 내려간다. 끌다가 멈춘 뒤에 놓은 것은 잡아챈 것이 아니다
+      if (g.far < 8 && performance.now() - g.t < 400) { this.go(); return ACTS.flip(); } if (this.p > 0.4 && g.vy > this.span * 0.005 && performance.now() - g.lt < 90) { this.p = Math.max(this.p, 0.7); return this.fire(clamp(g.vy / 1.6, 0, 1), true); }
     }
     this.go();
   },
   fire(power, thrown) {
-    store.seen.pull = 1; this.el.classList.remove('tip'); this.power = power; Snd.clunk(0.8 + 0.4 * power); buzz(26); this.jolt(); if (thrown) this.pull();
+    store.seen.pull = 1; this.el.classList.remove('tip'); this.power = power; this.cold = true; Board.lift = 0; Snd.clunk(0.8 + 0.4 * power); buzz(26); this.jolt(); if (thrown) this.pull();
     if (busy) { this.want = true; hurry(); } else ACTS.flip(true); // 도는 중에 당기면 지금 것을 바로 보여 주고 이어서 돌린다
   },
+  held() { return !!this.grab && !this.grab.armed && this.p >= 0.85; },
+  stay() { // 당긴 채로 있거나 넘기기 버튼을 누르고 있으면 이어서 돈다. 정전 위험이 크거나 운임이 막 채워졌으면 손님이 정하게 멈춘다
+    const ok = () => store.set.stay !== false && phase() === 'flip' && !busy && !dlg.open && run.rd.left > 0 && !risky() && !canReach() && (this.held() || Press.auto); this.unstay(); if (!ok()) return;
+    const ms = hint('stay') ? 2600 : Math.max(420, 640 / pace()); this.el.style.setProperty('--w', ms + 'ms'); this.el.classList.add('soon'); // 처음에는 알려 주고 놓을 시간을 넉넉히 준다
+    this.wait = setTimeout(() => { this.unstay(); if (!ok()) return; if (!this.held()) this.pull(); Snd.clunk(0.6); buzz(18); ACTS.flip(true); }, ms);
+  },
+  unstay() { clearTimeout(this.wait); this.el.classList.remove('soon'); },
   jolt() { if (calm()) return; const r = $('#rig'); r.classList.remove('thud', 'shake'); void r.offsetWidth; r.classList.add('thud'); },
   pull() { if (calm()) return; this.auto = performance.now(); this.go(); }, // 저절로 당겨지는 모습만 보여 준다
   go() { if (this.raf) return; this.t = performance.now(); this.raf = requestAnimationFrame(t => this.step(t)); },
@@ -604,13 +629,22 @@ for (const t of ['down', 'move', 'up']) Lever.el.addEventListener('pointer' + t,
 let flipEnd = -1e9; const RISK = 0.2, REST = 450, risky = () => phase() === 'flip' && run.rd.hand > 0 && blackoutChance(run, holdSel) >= RISK;
 async function act(fn) {
   if (busy) return hurry();
-  busy = true; fast = false; drawPlay();
+  const t0 = performance.now(); busy = true; fast = false; Lever.unstay(); drawPlay();
   try { await fn(); } catch (e) { console.error(e); view = null; $('#dark').className = 'dark'; refresh(); }
   busy = false; fast = false; view = null; save(); if (phase() === 'flip') { drawPlay(); drawFare(); drawTables(); drawRack(); if (document.activeElement === document.body) $('#bFlip').focus({ preventScroll: true });
     flipEnd = performance.now(); if (risky()) { $('#bFlip').classList.add('rest'); setTimeout(() => $('#bFlip').classList.remove('rest'), REST); } if (canReach() && (!$('#say').classList.contains('hint') || $('#say').classList.contains('off'))) hint('reach'); // 방금 띄운 도움말은 덮지 않는다
-    if (Lever.want) { Lever.want = false; if (run.rd.left > 0 && !risky()) return ACTS.flip(true); } } // 도는 중에 레버를 또 당겨 두었으면 이어서 돌린다. 정전 위험이 커졌으면 멈춰서 다시 묻는다
+    if (Lever.want) { Lever.want = false; if (run.rd.left > 0 && !risky()) return ACTS.flip(true); } if (hintAt < t0) Lever.stay(); } // 도는 중에 레버를 또 당겨 두었으면 이어서 돌린다. 정전 위험이 커졌으면 멈춰서 다시 묻는다
   Lever.want = false;
 }
+
+// 넘기기 버튼을 꾹 누르고 있으면 이어서 돈다. 놓을 때 따라오는 클릭은 센 것으로 치지 않는다
+const Press = { on: false, auto: false, t: 0, offAt: -1e9 };
+$('#bFlip').addEventListener('pointerdown', e => {
+  if (e.button || phase() !== 'flip' || store.set.stay === false) return;
+  Press.on = true; Press.auto = false; clearTimeout(Press.t); Press.t = setTimeout(() => { if (!Press.on || phase() !== 'flip' || dlg.open) return; if (busy) Press.auto = true; else if (!risky()) { Press.auto = true; ACTS.flip(); } }, 520);
+});
+document.addEventListener('pointermove', e => { if (!Press.on || Press.auto) return; const r = $('#bFlip').getBoundingClientRect(); if (e.clientX < r.left - 10 || e.clientX > r.right + 10 || e.clientY < r.top - 10 || e.clientY > r.bottom + 10) { clearTimeout(Press.t); Press.on = false; } }, { passive: true }); // 누른 채 밖으로 밀어 내면 취소
+for (const t of ['pointerup', 'pointercancel', 'keyup', 'blur', 'visibilitychange']) (t === 'blur' ? window : document).addEventListener(t, () => { if (!Press.on) return; clearTimeout(Press.t); if (Press.auto && t === 'pointerup') Press.offAt = performance.now(); Press.on = Press.auto = false; Lever.unstay(); }, true);
 
 /* ----- 버튼마다 하는 일 ----- */
 const makeSeed = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
@@ -621,7 +655,7 @@ function begin(dest, diff, pass = store.pass) {
 }
 function bestLog() { const l = store.log; l.hit = Math.max(l.hit, run.best); l.far = Math.max(l.far, run.phase === 'end' || run.phase === 'arrive' ? run.sec : run.sec - 1); }
 async function vista(kick, title, text, ms, late = 500) { // 창밖을 크게 펼쳐 보여 준다. 누르면 넘어간다
-  if (calm() || document.hidden) return; const c = $('#card'); app.dataset.mode = 'ride'; sheet.innerHTML = ''; c.classList.remove('on'); c.innerHTML = `<p class="n">${kick}</p><h2>${title}</h2><p>${text}</p>`; $('#say').classList.add('off'); scrollTo(0, 0); Scene.size();
+  if (calm() || document.hidden) return; const c = $('#card'); app.dataset.mode = 'ride'; sheet.innerHTML = ''; c.classList.remove('on'); c.innerHTML = `<p class="n">${kick}</p><h2>${title}</h2><p>${text}</p>${(store.seen.ride || 0) < 2 ? '<p class="skip">화면을 누르면 바로 넘어갑니다</p>' : ''}`; store.seen.ride = (store.seen.ride || 0) + 1; $('#say').classList.add('off'); scrollTo(0, 0); Scene.size();
   await wait(late); c.classList.add('on'); await wait(ms); if (fast) Scene.old = null; // 건너뛰었으면 풍경도 바로 바꾼다
 }
 async function payFare() {
@@ -634,7 +668,8 @@ async function payFare() {
   await Board.flipTo(words(name)); await wait(950); refresh(true); if (!got.length && !(run.offer.some(id => COMP[id] && COMP[id].evil) && hint('evil')) && !hint('comp') && run.stamps >= callCost(run)) hint('call');
 }
 // 카트가 왔을 때 처음 한 번씩만 알려 준다: 별 올리기, 잘 맞는 짝, 살 수 없을 때 맡기기
-const cartHint = () => (run.offer.some(id => owned(run, id)) && hint('star')) || (run.offer.some(id => id && varOf(run, id)) && hint('vary')) || (run.offer.some(id => id && [...(ITEM[id].k || []), ...(ITEM[id].l || [])].includes('ring')) && hint('ring')) || (run.offer.some(id => id && matesOf(run, id).length) && hint('mate')) || (run.offer.every(id => !id || buyBlock(run, id)) && hint('keep')) || (!snackBlock(run) && hint('snack'));
+const cartHint = () => (packsOf(run).length && hint('pack')) || (run.offer.some(id => owned(run, id)) && hint('star')) || (run.offer.some(id => id && varOf(run, id)) && hint('vary')) || (run.offer.some(id => id && [...(ITEM[id].k || []), ...(ITEM[id].l || [])].includes('ring')) && hint('ring')) || (run.offer.some(id => id && matesOf(run, id).length) && hint('mate')) || (run.offer.every(id => !id || buyBlock(run, id)) && hint('keep')) || (!snackBlock(run) && hint('snack'));
+const canTie = id => { const z = packsOf(run).find(x => x.of.includes(id)); if (z && !hint('pack')) say(`이제 ${wa(nameOf(z.of[0]))} ${nameOf(z.of[1])}${josa(nameOf(z.of[1]), '을', '를')} 합칠 수 있습니다.`); return !!z; }; // 짝이 막 모였을 때
 const focusPick = () => (sheet.querySelector('[data-pick]:not(:disabled)') || sheet.querySelector('[data-main]')).focus({ preventScroll: true });
 const pingAt = i => { const el = rack.querySelector(`[data-i="${i}"]`); if (el && !calm()) el.classList.add('ping'); };
 const ACTS = {
@@ -658,7 +693,7 @@ const ACTS = {
   },
   stop() { // 마지막 라운드인데 운임이 모자라면 멈추는 순간 판이 끝나므로 한 번 더 확인한다
     if (phase() !== 'flip' || busy || !run.rd.done) return; const b = $('#bStop'), lack = fareFor(run) - settleOf(run).wallet;
-    if (lack > 0 && roundsLeft(run) === 1 && !owned(run, 'hammer') && !b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `정말 멈추기<small>운임 ${fmt(lack)} 모자람</small>`; return Snd.click(); }
+    if (lack > 0 && roundsLeft(run) === 1 && !hammerOf(run) && !b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `정말 멈추기<small>운임 ${fmt(lack)} 모자람</small>`; return Snd.click(); }
     act(async () => { Snd.stamp(); closeRound(); });
   },
   hold(c) { c = +c; if (busy || phase() !== 'flip' || !canHold(run.rd)) return; holdSel = holdSel === c ? -1 : c; Snd.click(); drawPlay(); Board.kick(); },
@@ -666,20 +701,25 @@ const ACTS = {
   pay() { act(payFare); },
   buy(id) {
     const o = owned(run, id), va = varOf(run, id); if (!buy(run, id)) return Snd.deny(); store.log.items[id] = (store.log.items[id] || 0) + 1; Snd.stamp(); refresh(); save();
-    pingAt(run.shelf.findIndex(x => x.id === id)); if (ITEM[id].btn && hint('button')) { /* 처음 산 버튼 수하물 */ } else if (o) say(`${ITEM[id].n}에 별이 하나 늘었습니다.`); else if (va) say(`${VARS[va].n} 변종입니다. ${VARS[va].s || VARS[va].d}.`);
+    pingAt(run.shelf.findIndex(x => x.id === id)); if (ITEM[id].btn && hint('button')) { /* 처음 산 버튼 수하물 */ } else if (!o && canTie(id)) { /* 짝이 모였다고 알려 줬다 */ } else if (o) say(`${ITEM[id].n}에 별이 하나 늘었습니다.`); else if (va) say(`${VARS[va].n} 변종입니다. ${VARS[va].s || VARS[va].d}.`);
     focusPick();
   },
   eat() { // 간식은 그 자리에서 먹는다
-    const q = SNACK[run.snack], t = eatSnack(run); if (!t) return Snd.deny(); store.log.items[q.id] = (store.log.items[q.id] || 0) + 1; Snd.bite(); refresh(); save(); say(`${q.n} 여기 있습니다. ${t}${/[.]$/.test(t) ? '' : '.'}`); focusPick();
+    const q = SNACK[run.snack], t = eatSnack(run); if (!t) return Snd.deny(); store.log.items[q.id] = (store.log.items[q.id] || 0) + 1; Snd.bite(); refresh(); save(); if (run.comps.rabbit) ping('rabbit'); say(`${run.comps.rabbit ? '' : `${q.n} 여기 있습니다. `}${t}${/[.]$/.test(t) ? '' : '.'}${run.comps.rabbit ? ` 달토끼가 전체 배수를 ${r2(0.15 * run.comps.rabbit)} 올렸습니다.` : ''}`); focusPick();
   },
   keep(id) { // 다음 카트까지 맡아 두기
     if (phase() !== 'cart') return; keepItem(run, id); Snd.click(); refresh(); save(); say(run.keep ? '맡아 두겠습니다. 다음 카트에도 그대로 가져오겠습니다.' : '알겠습니다. 맡아 두지 않겠습니다.');
     const b = sheet.querySelector(`[data-act="keep:${id}"]`); if (b) b.focus({ preventScroll: true });
   },
+  join(id) { const z = joinOf(run, id); if (z) { store.log.items[id] = (store.log.items[id] || 0) + (canJoin(run, id) ? 1 : 0); ACTS.pack(z.id, null, id); } },
+  pack(id, _, buying) { // 수하물 둘을 꾸러미 하나로. buying: 사는 동시에 합칠 것
+    const z = ITEM[id], had = owned(run, id), x = buying ? join(run, buying) : pack(run, id); if (!x) return Snd.deny(); store.log.met[id] = 1; store.log.items[id] = (store.log.items[id] || 0) + 1; dlg.close(); Snd.tie(); refresh(); save(); pingAt(run.shelf.indexOf(x));
+    say(`${wa(nameOf(z.of[0]))} ${nameOf(z.of[1])}${josa(nameOf(z.of[1]), '을', '를')} ${had ? `더해 ${z.n}${josa(z.n, '이', '가')} ${'★'.repeat(x.lv)}이 되었습니다.` : `합쳐 ${z.n}${josa(z.n, '을', '를')} 만들었습니다.`}`); focusPick();
+  },
   trade(id) { openTrade(id); },
   swap(a) {
     const [i, id] = a.split(','), old = run.shelf[+i]; if (!swap(run, +i, id)) return Snd.deny(); store.log.items[id] = (store.log.items[id] || 0) + 1; dlg.close(); Snd.stamp(); refresh(); save();
-    pingAt(+i); say(`${ITEM[old.id].n} 자리에 ${ITEM[id].n}${josa(ITEM[id].n, '을', '를')} 올렸습니다.`); focusPick();
+    pingAt(+i); if (!canTie(id)) say(`${ITEM[old.id].n} 자리에 ${ITEM[id].n}${josa(ITEM[id].n, '을', '를')} 올렸습니다.`); focusPick();
   },
   passes: () => openPasses(), pass(id) { if (id !== 'none' && !store.log.pass[id]) return; store.pass = id; save(); Snd.stamp(); dlg.close(); const e = $('#passNow'); if (e) e.textContent = PASS[id].n; },
   item(id) { openCodex(id); }, copySave: (_, b) => copySave(b), loadSave: (_, b) => loadSave(b),
@@ -707,7 +747,7 @@ const ACTS = {
   again() { begin(run.dest === '집' && !store.dest ? '' : run.dest, run.diff, run.pass); },
   home() { if (run && run.phase === 'end') store.run = null; run = null; Scene.leave(); Scene.go(sceneOf()); titleBoard(); refresh(); save(); scrollTo(0, 0); },
   slot(i) { openSlot(+i); }, journal: k => openJournal(k),
-  riders() { const t = passOf(run); openDialog(t.id === 'none' ? '합승객' : '승차권과 합승객', `<ul class="who">${t.id === 'none' ? '' : `<li class="tk">${svg(PASS_ART[t.id])}<span><b>${t.n}</b>${t.d}</span></li>`}${Object.entries(run.comps).map(([k, n]) => `<li>${svg(COMP_ART[k])}<span><b>${COMP[k].n}${n > 1 ? ` ${n}명` : ''}</b>${COMP[k].d}</span></li>`).join('')}</ul>`); },
+  riders() { const t = passOf(run); openDialog(t.id === 'none' ? '합승객' : '승차권과 합승객', `<ul class="who">${t.id === 'none' ? '' : `<li class="tk">${svg(PASS_ART[t.id])}<span><b>${t.n}</b>${t.d}</span></li>`}${Object.entries(run.comps).map(([k, n]) => `<li>${svg(COMP_ART[k])}<span><b>${COMP[k].n}${n > 1 ? ` ${n}명` : ''}</b>${COMP[k].d}${crowd(COMP[k], n)}</span></li>`).join('')}</ul>`); },
   sets() { const s = calc(run); openDialog('세트 효과', `<p>같은 묶음 수하물을 ${s.need}개 올리면 켜지고, ${s.bigNeed}개를 올리면 더 커집니다.</p>${Object.entries(TAGS).map(([k, t]) => `<div><h3>${t.n} <small class="n">${s.tags[k]}개</small></h3><ul class="lv two">${[[s.need, t.set, 1], [s.bigNeed, t.big, 2]].map(([n, d, l]) => `<li class="${s.sets[k] === l ? 'on' : ''}"><span>${n}개</span><span>${d}</span></li>`).join('')}</ul></div>`).join('')}`); },
   peek(id) { openDialog(id === 'tSym' ? '그림표' : '모양표', `${placeOf(run.sec) && !between() ? `<p><b>${placeName(run.sec)}</b> ${zoneRule(run.sec)}</p>` : ''}${run.route === 'main' || between() ? '' : `<p><b>${routeName(ROUTE[run.route], run.sec)}</b> ${ROUTE[run.route].d}</p>`}<div class="dlgplate"><div class="plate">${$('#' + id).innerHTML}</div></div>`); },
   sell(i, b) {
@@ -733,16 +773,23 @@ function openDialog(title, html) {
 }
 const lvList = (id, lv, va) => ITEM[id].v.length < 2 ? '' : `<ul class="lv">${ITEM[id].v.map((_, k) => { const x = { id, lv: k + 1, va }; return `<li class="${k + 1 === lv ? 'on' : ''}"><span class="star">${'★'.repeat(k + 1)}</span><span>${descOf(x).replace(/칸\([^)]*\)/, '칸')}</span></li>`; }).join('')}</ul>`;
 const cellNote = d => { const t = d.d(d.v[0]), k = [GOLD, STAMP, ECHO, SPARK].find(i => t.includes(CELL[i].n)); return k ? `<p class="cellnote">${svg(CELL_ART[k].art)}<span><b>${CELL[k].n}</b> ${CELL[k].d}</span></p>` : ''; };
+// 이 수하물로 만들 수 있는 꾸러미. 짝이 선반에 있고 카트가 왔을 때면 바로 합칠 수 있다. buying: 가득 찬 선반에서 카트의 것을 사면서 합칠 때
+function packBox(id, buying) {
+  const z = CONFIG.packs && BUNDLES.find(q => q.of.includes(id)); if (!z) return ''; const other = z.of.find(k => k !== id), have = owned(run, other), cart = phase() === 'cart', cost = packCost(run), r = buying ? withNew(run, id) : run, p = buying ? priceOf(run, id) : 0, lack = [run.stamps < p ? `스탬프 ${p - run.stamps}개 모자람` : '', run.wallet < cost ? `${fmt(cost - run.wallet)}토큰 모자람` : ''].filter(Boolean).join(', ');
+  if (!have || !cart) return `<p class="lead">${wa(ITEM[other].n)} 합치면 <b>${z.n}</b>${josa(z.n, '이', '가')} 됩니다.${have ? ' 간식 카트가 왔을 때 합칠 수 있습니다.' : ''}<br>${z.n}: ${z.d(z.v[0])}</p>`;
+  const x = packed(r, z.id), full = !packsOf(r).includes(z), va = VARS[x.va]; return `<div class="packs"><div><span class="pic">${svg(ITEM_ART[z.id])}</span><div><h3>${z.n} ${'★'.repeat(x.lv)}</h3><p>${descOf(x)}</p>${va ? `<p class="vn">${vaTag(x.va)}${va.s || va.d}</p>` : ''}</div><button class="btn go" type="button" data-act="${buying ? 'join:' + id : 'pack:' + z.id}" ${full || lack ? 'disabled' : ''}>${full ? '이미 ★★★입니다' : `${buying ? '사서 ' : ''}${wa(nameOf(other))} 합치기<small>${buying ? `스탬프 ${p}, ` : ''}${fmt(cost)}토큰${lack ? ` (${lack})` : ''}</small>`}</button></div></div>`;
+}
 function openSlot(i) {
-  const it = run.shelf[i]; if (!it) return; const d = ITEM[it.id], cart = phase() === 'cart', s = calc(run), t = TAGS[d.t], on = s.tags[d.t], near = [run.shelf[i - 1], run.shelf[i + 1]].filter(Boolean), warm = x => ITEM[x.id].t === 'food' && (ITEM[x.id].k || []).includes('num'), heat = near.filter(warm).map(x => ITEM[x.id].n), nx = run.shelf[i + 1], va = VARS[it.va];
-  const facts = [s.sets[d.t] === 2 ? `선반에 ${t.n} ${on}개. ${t.big}` : s.sets[d.t] ? `선반에 ${t.n} ${on}개로 세트 효과가 켜져 있습니다. ${s.bigNeed}개를 모으면 ${t.big}` : `선반에 ${t.n} ${on}개. ${s.need}개를 모으면 ${t.set}`,
+  const it = run.shelf[i]; if (!it) return; const d = ITEM[it.id], cart = phase() === 'cart', s = calc(run), near = [run.shelf[i - 1], run.shelf[i + 1]].filter(Boolean), warm = x => tagsOf(x.id).includes('food') && (ITEM[x.id].k || []).includes('num'), heat = near.filter(warm).map(x => ITEM[x.id].n), nx = run.shelf[i + 1], va = VARS[it.va];
+  const facts = [...[...new Set(tagsOf(it.id))].map(k => { const t = TAGS[k], on = s.tags[k]; return s.sets[k] === 2 ? `선반에 ${t.n} ${on}개. ${t.big}` : s.sets[k] ? `선반에 ${t.n} ${on}개로 세트 효과가 켜져 있습니다. ${s.bigNeed}개를 모으면 ${t.big}` : `선반에 ${t.n} ${on}개. ${s.need}개를 모으면 ${t.set}`; }), // 두 묶음에 걸친 꾸러미는 둘 다
     d.btn ? `<b>${it.ch ? '충전되어 있습니다.' : '충전이 필요합니다.'}</b> ${d.btn === 'round' || s.charge ? '라운드마다' : '구간마다'} 다시 충전됩니다.` : '', d.uses ? `<b>앞으로 ${it.n}번</b> 쓰면 없어집니다.` : '', d.melt && it.n ? `<b>${it.n}라운드만큼 녹았습니다.</b>` : '',
-    warm(it) && near.some(x => x.id === 'thermos') ? '<b>보온병 옆이라 숫자가 커져 있습니다.</b>' : '', it.id === 'thermos' ? (heat.length ? `지금 키우는 것: <b>${heat.join(', ')}</b>` : '양옆에 숫자를 키울 먹거리가 없습니다.') : '', it.id === 'umbrella' ? `지금까지 우산 그림값 +${r2(run.umb)}` : '',
-    ['lunch', 'emptybag', 'photo', 'album', 'icebar'].includes(it.id) ? `지금 더하는 전체 배수: <b>+${r2(s.part[i] || 0)}</b>` : '', it.id === 'scale' || it.id === 'badge' ? `이번 판에 지금까지 쌓인 전체 배수: <b>+${r2(run.perm ? run.perm.mult : 0)}</b>` : '', it.id === 'icepurse' ? `지금 더하는 이자율: <b>+${pct(Math.max(0, powerOf(it) - d.melt * (it.n || 0)))}p</b>` : '',
-    it.id === 'ribbon' ? (s.part[i] ? `지금 더하는 전체 배수: <b>+${r2(s.part[i])}</b>` : `아직 없는 묶음: <b>${Object.keys(TAGS).filter(k => !s.tags[k]).map(k => TAGS[k].n).join(', ')}</b>`) : '', it.id.startsWith('post_') && run.perm && run.perm.w[d.sym] ? `이번 판에 지금까지 ${SYMBOLS[d.sym].n}${josa(SYMBOLS[d.sym].n, '이', '가')} <b>+${r2(run.perm.w[d.sym])}</b> 더 나옵니다.` : '', it.id === 'hammer' ? `앞으로 ${d.v[it.lv - 1] - (it.used || 0)}번 더 쓸 수 있습니다.` : '',
+    warm(it) && near.some(x => x.id === 'thermos') ? '<b>보온병 옆이라 숫자가 커져 있습니다.</b>' : '', it.id === 'thermos' ? (heat.length ? `지금 키우는 것: <b>${heat.join(', ')}</b>` : '양옆에 숫자를 키울 먹거리가 없습니다.') : '', it.id === 'umbrella' || it.id === 'rainyset' ? `지금까지 우산 그림값 +${r2(run.umb)}` : '',
+    ['lunch', 'emptybag', 'photo', 'album', 'icebar', 'scrapbook', 'quilt'].includes(it.id) ? `지금 더하는 전체 배수: <b>+${r2(s.part[i] || 0)}</b>` : '', it.id === 'scale' || it.id === 'badge' ? `이번 판에 지금까지 쌓인 전체 배수: <b>+${r2(run.perm ? run.perm.mult : 0)}</b>` : '', it.id === 'icepurse' ? `지금 더하는 이자율: <b>+${pct(Math.max(0, powerOf(it) - d.melt * (it.n || 0)))}p</b>` : '',
+    it.id === 'ribbon' ? (s.part[i] ? `지금 더하는 전체 배수: <b>+${r2(s.part[i])}</b>` : `아직 없는 묶음: <b>${Object.keys(TAGS).filter(k => !s.tags[k]).map(k => TAGS[k].n).join(', ')}</b>`) : '', it.id.startsWith('post_') && run.perm && run.perm.w[d.sym] ? `이번 판에 지금까지 ${SYMBOLS[d.sym].n}${josa(SYMBOLS[d.sym].n, '이', '가')} <b>+${r2(run.perm.w[d.sym])}</b> 더 나옵니다.` : '', it.id === 'hammer' || it.id === 'rescue' ? `앞으로 ${powerOf(it) - (it.used || 0)}번 더 통과할 수 있습니다.` : '', d.of ? `<b>${d.of.map(k => ITEM[k].n).join(', ')}</b>${josa(ITEM[d.of[1]].n, '을', '를')} 합친 것입니다. 세트를 셀 때는 두 개로 칩니다.` : '',
     it.id === 'carbon' ? (canCopy(nx) ? `지금은 <b>${ITEM[nx.id].n}</b>의 효과를 한 번 더 내고 있습니다.` : '바로 오른쪽에 베낄 수 있는 수하물이 없습니다.') : ''].filter(Boolean);
-  openDialog(d.n, `<div class="big"><span class="pic">${svg(ITEM_ART[it.id])}</span><div><p>${t.n} (${RARITY[d.r]})</p>${facts.map(x => `<p>${x}</p>`).join('')}</div></div>${va ? `<p class="vn">${vaTag(it.va)}${va.d}</p>` : ''}
-  ${lvList(it.id, it.lv, it.va) || `<p>${descOf(it)}</p>`}${cellNote(d)}
+  const box = d.of ? '' : packBox(it.id), tied = box.startsWith('<div'); // 지금 합칠 수 있으면 맨 위에 보여 준다
+  openDialog(d.n, `<div class="big"><span class="pic">${svg(ITEM_ART[it.id])}</span><div><p>${kindOf(d)}</p>${facts.map(x => `<p>${x}</p>`).join('')}</div></div>${va ? `<p class="vn">${vaTag(it.va)}${va.d}</p>` : ''}
+  ${tied ? box : ''}${lvList(it.id, it.lv, it.va) || `<p>${descOf(it)}</p>`}${cellNote(d)}${tied ? '' : box}
   ${cart ? `<div class="row"><button class="btn alt" type="button" data-act="move:${i},-1" ${i ? '' : 'disabled'}>왼쪽으로</button><button class="btn alt" type="button" data-act="move:${i},1" ${i < run.shelf.length - 1 ? '' : 'disabled'}>오른쪽으로</button><button class="btn alt" type="button" data-act="sell:${i}">팔기<small>스탬프 +${sellPrice(it)}</small></button></div>` : '<p class="lead">팔기와 자리 바꾸기는 간식 카트가 왔을 때 할 수 있습니다.</p>'}`);
 }
 function rulesHTML() { // 숫자는 CONFIG에서 가져오므로 규칙을 고치면 설명도 따라 바뀐다
@@ -755,19 +802,20 @@ function rulesHTML() { // 숫자는 CONFIG에서 가져오므로 규칙을 고�
   ${part('붙잡기', [`표시판 아래 집게를 누르면 그 열은 이번 넘기기에서 움직이지 않습니다. 라운드마다 ${C.holds}번 쓸 수 있고, 첫 넘기기에는 쓸 수 없습니다.`, '세로로 이어진 열은 집게에 노란 줄이 생깁니다. 그 열을 붙잡으면 다음에도 같은 점수가 납니다. 붙잡은 열의 터널도 다시 셉니다.'])}
   ${part('간식 카트', [`스탬프로 수하물을 삽니다. 마음에 드는 것이 없으면 카트를 다시 부를 수 있습니다. 값은 스탬프 ${C.rerollCost}개이고, 한 카트에서 ${C.rerollStep}번 부를 때마다 1개씩 오릅니다.`, '스탬프가 모자라면 그림 아래 맡기기를 누르세요. 한 번에 하나씩, 살 때까지 카트에 남아 있습니다.', '선반이 가득 차면 사기 대신 바꾸기가 나옵니다. 고른 수하물을 팔고 그 자리에 올립니다. 판 값은 원래 값의 절반입니다.', '맨 아래 간식은 선반에 올리지 않고 그 자리에서 먹습니다. 이번 라운드에만 효과가 있는 것이 많습니다.'])}
   ${part('수하물', ['수하물은 선반에 있는 동안 계속 효과를 냅니다. 같은 것을 또 사면 ★이 올라 효과가 커집니다(★3까지).', `같은 묶음을 ${C.setNeed}개 모으면 세트 효과가 켜지고, ${C.setBig}개를 모으면 더 커집니다. ${Object.values(TAGS).map(t => `${t.n}: ${t.set}`).join(', ')}.`, '빨간 호출 버튼을 누르면 충전된 버튼 수하물이 한꺼번에 작동합니다. 라운드마다 충전되는 것과 구간마다 충전되는 것이 있습니다.', '몇 번 쓰면 없어지거나 조금씩 녹는 것도 있습니다. 남은 횟수는 선반의 그림 귀퉁이에 적혀 있습니다.', `‘더 자주 나온다 (+7)’의 숫자는 그 그림의 몫에 더해집니다. 처음 몫은 ${SYMBOLS.map(s => `${s.n} ${s.w}`).join(', ')}, 터널은 ${C.darkFrom}구간에 ${C.tunnelBase}이고 구간마다 ${C.tunnelStep}씩 늘어납니다.`])}
+  ${part('꾸러미', [`정해진 두 수하물이 선반에 함께 있으면 꾸러미 하나로 합칠 수 있습니다. 모두 ${BUNDLES.length}가지입니다. 둘을 따로 둘 때보다 세고, 선반을 한 칸만 차지합니다.`, `카트가 왔을 때 끈 표시가 붙은 수하물을 누르세요. 값은 스탬프가 아니라 토큰입니다. 첫 꾸러미는 그 구간 운임의 ${pct(C.packFare)}이고, 만들 때마다 ${pct(C.packFare)}씩 더 비싸집니다.`, '★은 더 높은 쪽을 따르고, 변종은 하나만 남습니다. 같은 꾸러미를 또 만들면 ★이 오릅니다. 선반이 가득 차 있어도 짝을 사면서 바로 합칠 수 있습니다.', '카트에서 ‘합치면’이라고 적힌 것을 찾아보세요. 어떤 짝이 있는지는 운행 일지의 꾸러미에 모입니다.'])}
   ${part('변종', [`${C.varFrom}구간부터 카트에 변종이 가끔 섞여 나옵니다. 같은 수하물에 효과가 하나 더 붙은 것입니다.`, ...Object.keys(VARS).map(k => vaTag(k) + VARS[k].d)])}
   ${part('한 번 더 울림과 특수 칸', [`모양이 한 번 더 울리면 그 점수를 한 번 더 받습니다. 한 번에 ${C.manyRings}번 이상 울려야 힘을 내는 수하물도 있습니다.`, ...[GOLD, STAMP, ECHO, SPARK].map(k => `<b>${CELL[k].n}</b> ${CELL[k].d}`), `특수 칸은 점수가 난 모양에 들어 있을 때만 효과가 있습니다. 도장 칸은 라운드당 ${C.stampCellCap}개, 전지 칸은 ${C.sparkCellCap}개까지입니다.`, `넘기기를 아무리 늘려도 한 라운드에 ${C.flipCap}번까지만 넘길 수 있습니다.`])}
   ${part('합승객', ['역마다 손님을 한 명 태울 수 있습니다. 효과는 이번 판 내내, 노선의 규칙은 그 구간에만 적용됩니다.', `마음에 드는 손님이 없으면 스탬프를 내고 다른 손님을 부를 수 있습니다. 뒤쪽 역으로 갈수록, 한 역에서 여러 번 부를수록 비싸집니다. 아무도 태우지 않고 혼자 앉으면 스탬프 ${C.stampAlone}개를 받습니다.`, '정전을 겪으면 다음 역에는 위험한 손님만 찾아옵니다. 받을 것도 크고 잃을 것도 큽니다. 다른 손님을 부르면 보통 손님이 옵니다.'])}
   ${part('종점 다음', [`종점에서 내리지 않고 우주선으로 갈아탈 수 있습니다. 구름 위에서 지구 궤도, 달, 화성, 목성, 토성, 성운을 지나 우주 끝까지 갑니다. 운임은 역마다 ${C.spaceGrowth}배가 되고, 이자는 라운드마다 운임의 ${pct(C.loopInterestCap)}까지만 붙습니다.`, `구역마다 규칙이 하나씩 있습니다. ${ZONES.map(z => `<b>${z.n}</b> ${z.s}`).join(', ')}.`, `우주 끝을 지나면 거울 우주를 거꾸로 돌아옵니다. 이때부터 운임은 역마다 ${C.mirrorGrowth}배입니다. ${MIRROR.d}.`, '우주에서만 만나는 손님도 있습니다.'])}
   ${part('승차권', ['조건을 채우면 분실물 보관소에서 승차권을 줍습니다. 처음 화면에서 한 장을 고르면 그 판의 규칙이 바뀝니다. 고르지 않아도 됩니다.'])}
-  ${part('빠르게 하기', ['표시판이 도는 동안 넘기기 버튼이나 표시판을 누르면 바로 결과가 나옵니다. 설정에서 속도를 4배까지 올릴 수 있습니다.', '키보드: 스페이스 넘기기, 1~5 열 붙잡기, S 그만 넘기기, E 호출 버튼, 1~4 수하물·간식·손님·노선 고르기, R 카트나 손님 다시 부르기, Esc 설정'])}</div>`);
+  ${part('빠르게 하기', ['레버를 당긴 채로 있거나 넘기기 버튼을 꾹 누르고 있으면 이어서 돕니다. 정전 위험이 크거나 운임이 모이면 저절로 멈춥니다. 설정에서 끌 수 있습니다.', '표시판이 도는 동안 넘기기 버튼이나 표시판을 누르면 바로 결과가 나옵니다. 설정에서 속도를 4배까지 올릴 수 있습니다.', '키보드: 스페이스 넘기기, 1~5 열 붙잡기, S 그만 넘기기, E 호출 버튼, 1~4 수하물·간식·손님·노선 고르기, R 카트나 손님 다시 부르기, Esc 설정'])}</div>`);
 }
 function openSettings() {
   const s = store.set;
   openDialog('설정', `<label class="rg" for="vSfx">효과음<input type="range" id="vSfx" min="0" max="100" value="${s.sfx * 100}"></label><label class="rg" for="vBgm">배경음<input type="range" id="vBgm" min="0" max="100" value="${s.bgm * 100}"></label>
   <label class="ck" for="cMute"><input type="checkbox" id="cMute" ${s.mute ? 'checked' : ''}>음소거</label>
   <div><h3>연출 속도</h3><div class="seg" style="margin-top:6px">${[1, 2, 4].map(v => `<label><input type="radio" name="spd" id="spd${v}" value="${v}" ${s.speed === v ? 'checked' : ''}>${v}배</label>`).join('')}</div></div>
-  <div><label class="ck" for="cShake"><input type="checkbox" id="cShake" ${s.shake ? 'checked' : ''}>큰 점수에서 화면 흔들기</label>${navigator.vibrate || SWITCH ? `<label class="ck" for="cBuzz"><input type="checkbox" id="cBuzz" ${s.buzz !== false ? 'checked' : ''}>레버를 당길 때 진동</label>` : ''}<label class="ck" for="cLeft"><input type="checkbox" id="cLeft" ${s.lefty ? 'checked' : ''}>레버를 왼쪽에 두기 (왼손잡이)</label><label class="ck" for="cCalm"><input type="checkbox" id="cCalm" ${calm() ? 'checked' : ''}>움직임 줄이기</label></div>
+  <div><label class="ck" for="cShake"><input type="checkbox" id="cShake" ${s.shake ? 'checked' : ''}>큰 점수에서 화면 흔들기</label>${navigator.vibrate || SWITCH ? `<label class="ck" for="cBuzz"><input type="checkbox" id="cBuzz" ${s.buzz !== false ? 'checked' : ''}>레버를 당길 때 진동</label>` : ''}<label class="ck" for="cStay"><input type="checkbox" id="cStay" ${s.stay !== false ? 'checked' : ''}>당긴 채로 있으면 이어서 돌리기</label><label class="ck" for="cLeft"><input type="checkbox" id="cLeft" ${s.lefty ? 'checked' : ''}>레버를 왼쪽에 두기 (왼손잡이)</label><label class="ck" for="cCalm"><input type="checkbox" id="cCalm" ${calm() ? 'checked' : ''}>움직임 줄이기</label></div>
   <details><summary>게임 방법</summary>${rulesHTML()}</details>
   <details><summary>기록 옮기기</summary><div class="db" style="padding:6px 0 0"><p class="lead">기록은 여는 곳마다 따로 저장됩니다. 코드를 복사해 다른 기기의 이 칸에 붙여 넣으면 하던 판과 운행 일지가 그대로 옮겨집니다.</p><button class="btn alt" type="button" data-act="copySave">내 기록 복사하기</button><label for="inSave">받은 코드</label><textarea id="inSave" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="MUIM1로 시작하는 코드"></textarea><button class="btn alt" type="button" data-act="loadSave">이 코드로 바꾸기</button><p id="saveMsg" role="status"></p></div></details>
   <details><summary>씨앗값과 점검 도구</summary><div class="db" style="padding:10px 0 0">${run ? `<div class="seedbox"><span>이번 판 씨앗값 <b class="n">${esc(run.seed)}</b></span><button class="btn alt" type="button" data-act="copySeed">복사</button></div>` : ''}<div class="seedbox"><label for="inSeed">다음 판 씨앗값</label><input type="text" id="inSeed" maxlength="20" autocomplete="off" placeholder="비우면 무작위" value="${esc(store.nextSeed)}"></div><div class="row"><button class="btn alt" type="button" data-act="rules">규칙 검사</button><button class="btn alt" type="button" data-act="sim">자동 플레이</button></div></div></details>
@@ -776,26 +824,27 @@ function openSettings() {
 dlg.addEventListener('input', e => {
   const t = e.target, s = store.set;
   if (t.id === 'vSfx') { s.sfx = t.value / 100; Snd.apply(); Snd.click(); } else if (t.id === 'vBgm') { s.bgm = t.value / 100; Snd.apply(); }
-  else if (t.id === 'cMute') { s.mute = t.checked; Snd.apply(); } else if (t.id === 'cShake') s.shake = t.checked; else if (t.id === 'cBuzz') { s.buzz = t.checked; buzz(26); } else if (t.id === 'cLeft') { s.lefty = t.checked; fit(); } else if (t.id === 'cCalm') s.calm = t.checked;
+  else if (t.id === 'cMute') { s.mute = t.checked; Snd.apply(); } else if (t.id === 'cShake') s.shake = t.checked; else if (t.id === 'cBuzz') { s.buzz = t.checked; buzz(26); } else if (t.id === 'cStay') s.stay = t.checked; else if (t.id === 'cLeft') { s.lefty = t.checked; fit(); } else if (t.id === 'cCalm') s.calm = t.checked;
   else if (t.name === 'spd') s.speed = +t.value; else if (t.id === 'inSeed') store.nextSeed = t.value.trim();
   save();
 });
-const PAGES = { ...Object.fromEntries(Object.entries(TAGS).map(([k, t]) => [k, [t.n, ITEMS.filter(i => i.t === k), ITEM_ART]])), snack: ['간식', SNACKS, SNACK_ART], comp: ['합승객', COMPS, COMP_ART], space: ['우주', SPOTS] }; let page = 'food';
+const PAGES = { ...Object.fromEntries(Object.entries(TAGS).map(([k, t]) => [k, [t.n, ITEMS.filter(i => i.t === k), ITEM_ART]])), bundle: ['꾸러미', BUNDLES, ITEM_ART], snack: ['간식', SNACKS, SNACK_ART], comp: ['합승객', COMPS, COMP_ART], space: ['우주', SPOTS] }; let page = 'food';
 function paintSpots() { for (const c of dlg.querySelectorAll('canvas[data-spot]')) { const z = SPOT[c.dataset.spot], w = c.clientWidth || 90, h = c.clientHeight || 64, d = Math.min(2, devicePixelRatio || 1), g = c.getContext('2d'); c.width = w * d; c.height = h * d; g.scale(d, d); if (z.back) { g.translate(w, 0); g.scale(-1, 1); } c.style.filter = dyeOf(z); paintSpace(g, w, h, z.zone, 'main', 700, 0.8, 3000); } }
 function openJournal(k) {
   const l = store.log; if (PAGES[k]) page = k; const [name, list, art] = PAGES[page];
-  const met = a => `${a.filter(x => l.met[x.id]).length}/${a.length}`, have = PASSES.filter(p => l.pass[p.id]).length, all = Object.entries(PAGES).flatMap(([id, p]) => id === 'space' ? [] : p[1]);
-  openDialog('운행 일지', `<div class="scroll"><table><tbody><tr><td>탄 횟수</td><td class="n">${l.runs}번</td></tr><tr><td>가장 멀리 간 역</td><td class="n">${l.far}번째</td></tr><tr><td>종점 도착</td><td class="n">${l.clears}번</td></tr>${l.edge ? `<tr><td>우주 끝 도착</td><td class="n">${l.edge}번</td></tr>` : ''}<tr><td>최고 한 방</td><td class="n">${fmt(l.hit)}</td></tr><tr><td>주운 승차권</td><td class="n">${have}/${PASSES.length - 1}장</td></tr><tr><td>만난 수하물, 간식, 손님</td><td class="n">${met(all)}</td></tr></tbody></table></div>
+  const met = a => `${a.filter(x => l.met[x.id]).length}/${a.length}`, have = PASSES.filter(p => p.id !== 'none' && l.pass[p.id]).length, all = Object.entries(PAGES).flatMap(([id, p]) => id === 'space' || id === 'bundle' ? [] : p[1]);
+  openDialog('운행 일지', `<div class="scroll"><table><tbody><tr><td>탄 횟수</td><td class="n">${l.runs}번</td></tr><tr><td>가장 멀리 간 역</td><td class="n">${l.far}번째</td></tr><tr><td>종점 도착</td><td class="n">${l.clears}번</td></tr>${l.edge ? `<tr><td>우주 끝 도착</td><td class="n">${l.edge}번</td></tr>` : ''}<tr><td>최고 한 방</td><td class="n">${fmt(l.hit)}</td></tr><tr><td>주운 승차권</td><td class="n">${have}/${PASSES.length - 1}장</td></tr><tr><td>만난 수하물, 간식, 손님</td><td class="n">${met(all)}</td></tr><tr><td>만든 꾸러미</td><td class="n">${met(BUNDLES)}</td></tr></tbody></table></div>
   <div class="tabs" role="group" aria-label="도감 나누어 보기">${Object.entries(PAGES).map(([id, p]) => `<button type="button" data-act="journal:${id}" aria-pressed="${id === page}">${p[0]}<small class="n">${met(p[1])}</small></button>`).join('')}</div>
-  <p class="lead">${page === 'space' ? '종점에서 우주선으로 갈아타면 갈 수 있습니다. 가 본 곳을 누르면 규칙을 볼 수 있습니다.' : '만난 것을 누르면 효과를 볼 수 있습니다.'}</p>
-  <ul class="jr" aria-label="${name}">${list.map(x => l.met[x.id] ? `<li><button type="button" data-act="item:${x.id}">${art ? `<span class="pic ${page === 'comp' ? 'p' : ''}">${svg(art[x.id])}</span>` : `<canvas data-spot="${x.id}" aria-hidden="true"></canvas>`}${x.n}</button></li>` : `<li><span class="pic">?</span>${art ? '아직 못 만남' : '아직 못 가 봄'}</li>`).join('')}</ul>`); paintSpots();
+  <p class="lead">${page === 'space' ? '종점에서 우주선으로 갈아타면 갈 수 있습니다. 가 본 곳을 누르면 규칙을 볼 수 있습니다.' : page === 'bundle' ? '두 수하물을 선반에 모아 합치면 됩니다. 만난 적 있는 재료만 이름이 보입니다.' : '만난 것을 누르면 효과를 볼 수 있습니다.'}</p>
+  <ul class="jr" aria-label="${name}">${list.map(x => x.of && !l.met[x.id] ? `<li class="rc"><span class="pic">?</span>${x.of.map(k => l.met[k] ? nameOf(k) : '?').join(' + ')}</li>` : l.met[x.id] ? `<li${x.of ? ' class="pack"' : ''}><button type="button" data-act="item:${x.id}">${art ? `<span class="pic ${page === 'comp' ? 'p' : ''}">${svg(art[x.id])}</span>` : `<canvas data-spot="${x.id}" aria-hidden="true"></canvas>`}${x.n}</button></li>` : `<li><span class="pic">?</span>${art ? '아직 못 만남' : '아직 못 가 봄'}</li>`).join('')}</ul>`); paintSpots();
 }
 function openCodex(id) { // 일지에서 고른 수하물, 간식, 손님의 설명
-  const d = ITEM[id], c = COMP[id], q = SNACK[id], z = SPOT[id], back = '<button class="btn alt" type="button" data-act="journal">일지로 돌아가기</button>'; if (z) { openDialog(z.n, `<canvas class="view" data-spot="${id}" aria-hidden="true"></canvas><p>${z.d}.</p>${z.st ? `<p class="lead">${withYeok(z.st)}까지 가는 구간입니다.</p>` : '<p class="lead">우주 끝을 지나면 이어지는 돌아오는 길입니다.</p>'}${back}`); return paintSpots(); } if (!d && !c && !q) return;
+  const l = store.log, d = ITEM[id], c = COMP[id], q = SNACK[id], z = SPOT[id], back = '<button class="btn alt" type="button" data-act="journal">일지로 돌아가기</button>'; if (z) { openDialog(z.n, `<canvas class="view" data-spot="${id}" aria-hidden="true"></canvas><p>${z.d}.</p>${z.st ? `<p class="lead">${withYeok(z.st)}까지 가는 구간입니다.</p>` : '<p class="lead">우주 끝을 지나면 이어지는 돌아오는 길입니다.</p>'}${back}`); return paintSpots(); } if (!d && !c && !q) return;
   const all = [...ITEMS, ...COMPS, ...ROUTES].filter(x => isMate(id, x.id)), met = all.filter(x => ROUTE[x.id] || store.log.met[x.id]), more = all.length - met.length; // 아직 못 본 짝은 이름을 가린다
   const pairs = all.length ? `<p class="lead">잘 맞는 짝: ${[...met.slice(0, 12).map(x => x.n), ...(met.length > 12 ? [`그 밖에 ${met.length - 12}개`] : []), ...(more ? [`아직 못 본 것 ${more}개`] : [])].join(', ')}</p>` : '';
   if (q) openDialog(q.n, `<div class="big"><span class="pic">${svg(SNACK_ART[id])}</span><div><p>바로 먹는 간식, 스탬프 ${q.p}</p><p>${q.d}</p><p>지금까지 ${store.log.items[id] || 0}번 샀습니다.</p></div></div>${back}`);
-  else if (d) openDialog(d.n, `<div class="big"><span class="pic">${svg(ITEM_ART[id])}</span><div><p>${TAGS[d.t].n} (${RARITY[d.r]}), 스탬프 ${d.p}</p><p>${TAGS[d.t].n} ${CONFIG.setNeed}개를 모으면 ${TAGS[d.t].set}</p><p>지금까지 ${store.log.items[id] || 0}번 샀습니다.</p></div></div>${lvList(id, 0) || `<p>${d.d(d.v[0])}</p>`}${cellNote(d)}${pairs}${back}`);
+  else if (d && d.of) openDialog(d.n, `<div class="big"><span class="pic">${svg(ITEM_ART[id])}</span><div><p>${kindOf(d)}</p><p>${d.of.map(k => ITEM[k].n).join(' + ')}</p><p>지금까지 ${store.log.items[id] || 0}번 만들었습니다.</p></div></div>${lvList(id, 0) || `<p>${d.d(d.v[0])}</p>`}${cellNote(d)}${back}`);
+  else if (d) openDialog(d.n, `<div class="big"><span class="pic">${svg(ITEM_ART[id])}</span><div><p>${TAGS[d.t].n} (${RARITY[d.r]}), 스탬프 ${d.p}</p><p>${TAGS[d.t].n} ${CONFIG.setNeed}개를 모으면 ${TAGS[d.t].set}</p><p>지금까지 ${store.log.items[id] || 0}번 샀습니다.</p></div></div>${lvList(id, 0) || `<p>${d.d(d.v[0])}</p>`}${cellNote(d)}${CONFIG.packs && BUNDLES.some(z => z.of.includes(id)) ? BUNDLES.filter(z => z.of.includes(id)).map(z => { const o = z.of.find(k => k !== id); return `<p class="lead">${l.met[o] ? wa(ITEM[o].n) : '아직 못 만난 수하물과'} 합치면 ${l.met[z.id] ? `${z.n}: ${z.d(z.v[0])}` : '꾸러미가 됩니다.'}</p>`; }).join('') : ''}${pairs}${back}`);
   else openDialog(c.n, `<ul class="who"><li>${svg(COMP_ART[id])}<span>${c.d}<br>“${c.q}”<br>지금까지 ${store.log.comps[id] || 0}번 함께 탔습니다.</span></li></ul>${c.space ? '<p class="lead">종점 뒤 우주에서만 만날 수 있습니다.</p>' : c.evil ? '<p class="lead">정전을 겪고 온 역에서 만날 수 있습니다.</p>' : ''}${pairs}${back}`);
 }
 function openPasses() {
@@ -805,8 +854,8 @@ function openPasses() {
     return ok ? `<button type="button" class="pass${on ? ' on' : ''}" data-act="pass:${p.id}" aria-pressed="${on}">${text}</button>` : `<div class="pass lock">${text}</div>`; }).join('')}</div>`);
 }
 function openTrade(id) { // 선반이 가득 찼을 때 무엇을 내릴지 고른다
-  if (!ITEM[id] || !run.offer.includes(id)) return; const d = ITEM[id], a = calc(run).sets, p = priceOf(run, id), neo = make(id, varOf(run, id)), va = VARS[neo.va];
-  openDialog('무엇과 바꿀까요?', `<div class="big"><span class="pic">${svg(ITEM_ART[id])}</span><div><p><b>${d.n}</b> ${TAGS[d.t].n} (${RARITY[d.r]})</p><p>${descOf(neo)}</p>${va ? `<p class="vn">${vaTag(neo.va)}${va.d}</p>` : ''}<p>스탬프 ${p}</p></div></div><p class="lead">고른 수하물을 팔고 그 자리에 새것을 올립니다. 지금 스탬프는 ${run.stamps}개입니다.</p>
+  if (!ITEM[id] || !run.offer.includes(id)) return; const d = ITEM[id], a = calc(run).sets, p = priceOf(run, id), neo = make(id, varOf(run, id)), va = VARS[neo.va], box = joinOf(run, id) ? packBox(id, true) : '';
+  openDialog(box ? '합치거나 바꾸기' : '무엇과 바꿀까요?', `<div class="big"><span class="pic">${svg(ITEM_ART[id])}</span><div><p><b>${d.n}</b> ${TAGS[d.t].n} (${RARITY[d.r]})</p><p>${descOf(neo)}</p>${va ? `<p class="vn">${vaTag(neo.va)}${va.d}</p>` : ''}<p>스탬프 ${p}</p></div></div>${box ? box + '<h3>다른 수하물과 바꾸기</h3>' : ''}<p class="lead">고른 수하물을 팔고 그 자리에 새것을 올립니다. 지금 스탬프는 ${run.stamps}개입니다.</p>
   <div class="passes">${run.shelf.map((it, i) => { const x = ITEM[it.id], b = calc({ ...run, shelf: run.shelf.map((y, j) => j === i ? neo : y) }).sets, left = run.stamps + sellPrice(it) - p, ok = canSwap(run, i, id), set = Object.keys(TAGS).flatMap(k => b[k] < a[k] ? [`<em class="no">${TAGS[k].n} ${a[k] === 2 ? '5개 세트' : '세트'}가 풀립니다</em>`] : b[k] > a[k] ? [`<em class="ok">${TAGS[k].n} ${b[k] === 2 ? '5개 세트' : '세트'} 완성: ${b[k] === 2 ? TAGS[k].big : TAGS[k].set}</em>`] : []).join('');
     return `<button type="button" class="pass" data-act="swap:${i},${id}" ${ok ? '' : 'disabled'}><span class="stub">${svg(ITEM_ART[it.id])}</span><span><b>${vaTag(it.va)}${x.n} ${'★'.repeat(it.lv)}</b>${descOf(it)}${set}<em>팔면 스탬프 +${sellPrice(it)}, ${left < 0 ? `${-left}개 모자람` : ok ? `바꾸고 나면 ${left}개` : '이것을 내려도 자리가 나지 않음'}</em></span></button>`; }).join('')}</div>`);
 }
@@ -830,10 +879,10 @@ function okRun(r) {
   if (!Array.isArray(r.shelf) || !r.shelf.every(x => x && ITEM[x.id] && whole(x.lv, 1, maxLv(x.id)) && (x.va == null || VARS[x.va]) && nums(x, ['n', 'ch', 'used'])) || usedSlots(r) > r.slots || r.shelf.length > r.slots + 20 || new Set(r.shelf.map(x => x.id)).size !== r.shelf.length) return false;
   if (!r.comps || !Object.entries(r.comps).every(([k, n]) => COMP[k] && whole(n, 1, 999)) || !Array.isArray(r.offer)) return false;
   if (r.perm != null && !(Array.isArray(r.perm.w) && r.perm.w.length === SYMBOLS.length && r.perm.w.every(x => x >= 0 && x <= 9999) && r.perm.mult >= 0 && r.perm.mult <= 9999)) return false;
-  if ((r.snack != null && !SNACK[r.snack]) || (r.buff != null && !(typeof r.buff === 'object' && ['luck', 'flips', 'holds', 'first', 'bonus', 'limit', 'gold'].every(k => r.buff[k] >= 0 && r.buff[k] <= 9999))) || !nums(r, ['fareCut', 'miss', 'held', 'calls', 'rolls', 'sale', 'saleNext', 'saleSec', 'coupon', 'less', 'lessNext', 'blackouts', 'flips', 'best', 'ate', 'rings'], 1e300)) return false;
+  if ((r.snack != null && !SNACK[r.snack]) || (r.buff != null && !(typeof r.buff === 'object' && ['luck', 'flips', 'holds', 'first', 'bonus', 'limit', 'gold'].every(k => r.buff[k] >= 0 && r.buff[k] <= 9999))) || !nums(r, ['fareCut', 'miss', 'held', 'calls', 'rolls', 'sale', 'saleNext', 'saleSec', 'coupon', 'less', 'lessNext', 'blackouts', 'flips', 'best', 'ate', 'rings', 'packs', 'fv'], 1e300)) return false;
   if (r.vars != null && !Object.entries(r.vars).every(([k, v]) => ITEM[k] && VARS[v])) return false;
   const all = f => r.offer.length > 0 && r.offer.every(f), board = b => b == null || (Array.isArray(b) && b.length === CELLS && b.every(x => whole(x, 0, TUNNEL))), rd = r.rd;
-  if (rd && !(board(rd.board) && board(rd.mods) && ['left', 'holds', 'gauge', 'seen', 'done', 'key'].every(k => whole(rd[k], 0, 999)) && nums(rd, ['duds', 'streak', 'twin', 'safe', 'stamped']) && (rd.fx == null || ['luck', 'sym', 'shape', 'warm', 'cool'].every(k => rd.fx[k] >= 0 && rd.fx[k] <= 9999)) && rd.hand >= 0 && rd.last >= 0 && Array.isArray(rd.cols) && rd.cols.every(c => whole(c, 0, 4)) && whole(rd.ice, -1, 4))) return false;
+  if (rd && !(board(rd.board) && board(rd.mods) && ['left', 'holds', 'gauge', 'seen', 'done', 'key'].every(k => whole(rd[k], 0, 999)) && nums(rd, ['duds', 'streak', 'twin', 'safe', 'stamped', 'guard']) && (rd.fx == null || ['luck', 'sym', 'shape', 'warm', 'cool'].every(k => rd.fx[k] >= 0 && rd.fx[k] <= 9999)) && rd.hand >= 0 && rd.last >= 0 && Array.isArray(rd.cols) && rd.cols.every(c => whole(c, 0, 4)) && whole(rd.ice, -1, 4))) return false;
   return { cart: () => all(x => x === null || ITEM[x]), flip: () => !!rd && (rd.done === 0 || !!rd.board), settle: () => !!r.last && !!rd, arrive: () => !!r.last && all(x => COMP[x]), guest: () => all(x => COMP[x]), route: () => all(x => ROUTE[x]), end: () => !!r.last }[r.phase]?.() || false;
 }
 async function readCode(text) { // 앞뒤에 다른 글이 붙어 있거나 줄이 나뉘어 있어도 코드만 골라 읽는다
@@ -841,7 +890,7 @@ async function readCode(text) { // 앞뒤에 다른 글이 붙어 있거나 줄�
   try {
     let u = unb64(m[2]); if (m[1] === 'z') u = await through(u, DecompressionStream, 'deflate-raw'); const o = JSON.parse(new TextDecoder().decode(u)), c = clean(o), l = c.log || {}, n = x => Number.isFinite(x) && x > 0 ? x : 0, map = (x, ok) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => ok(k) && n(v)));
     const known = k => ITEM[k] || COMP[k] || SNACK[k] || SPOT[k];
-    return { log: { items: map(l.items, k => ITEM[k] || SNACK[k]), comps: map(l.comps, k => COMP[k]), met: map(l.met, known), pass: map(l.pass, k => PASS[k]), runs: n(l.runs), clears: n(l.clears), edge: n(l.edge), far: n(l.far), hit: n(l.hit) }, seen: map(c.seen, k => HINTS[k]), dest: [...String(c.dest || '')].slice(0, 8).join(''), diff: CONFIG.difficulty[c.diff] ? c.diff : 'normal', pass: PASS[c.pass] ? c.pass : 'none', run: okRun(c.run) ? c.run : null };
+    return { log: { items: map(l.items, k => ITEM[k] || SNACK[k]), comps: map(l.comps, k => COMP[k]), met: map(l.met, known), pass: map(l.pass, k => PASS[k]), runs: n(l.runs), clears: n(l.clears), edge: n(l.edge), far: n(l.far), hit: n(l.hit) }, seen: map(c.seen, k => HINTS[k] || k === 'pull' || k === 'ride'), dest: [...String(c.dest || '')].slice(0, 8).join(''), diff: CONFIG.difficulty[c.diff] ? c.diff : 'normal', pass: PASS[c.pass] ? c.pass : 'none', run: okRun(c.run) ? c.run : null };
   } catch { return null; }
 }
 const tell = t => { const e = $('#saveMsg'); if (e) e.textContent = t; };
@@ -872,15 +921,17 @@ async function openSim() {
 
 /* ----- 입력 ----- */
 let downAt = { x: -1, y: -1 }; document.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; }, { passive: true, capture: true }); // 안에서 끌다가 밖에서 놓은 것은 닫기가 아니다
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (e.target === dlg) { const q = dlg.getBoundingClientRect(), out = p => p.x < q.left || p.x > q.right || p.y < q.top || p.y > q.bottom; if (out({ x: e.clientX, y: e.clientY }) && out(downAt)) dlg.close(); return; } if (!b || b.disabled) { if (busy && !dlg.open && (app.dataset.mode === 'ride' || (e.target.closest('#rig') && !e.target.closest('#lever') && performance.now() - Lever.upAt > 80))) hurry(); return; } if (b.dataset.drag) { delete b.dataset.drag; return; } if (sheet.contains(b) && tooSoon()) return; const [a, x] = b.dataset.act.split(/:(.*)/s); if (busy && !['set', 'closeDlg', 'slot', 'peek', 'sets', 'riders', 'copySeed'].includes(a)) return hurry(); ACTS[a](x, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (e.target === dlg) { const q = dlg.getBoundingClientRect(), out = p => p.x < q.left || p.x > q.right || p.y < q.top || p.y > q.bottom; if (out({ x: e.clientX, y: e.clientY }) && out(downAt)) dlg.close(); return; } if (!b || b.disabled) { if (busy && !dlg.open && (app.dataset.mode === 'ride' || (e.target.closest('#rig') && !e.target.closest('#lever') && performance.now() - Lever.upAt > 80))) hurry(); return; } if (b.dataset.drag) { delete b.dataset.drag; return; } if (sheet.contains(b) && tooSoon()) return; const [a, x] = b.dataset.act.split(/:(.*)/s); if (a === 'flip' && performance.now() - Press.offAt < 90) return; if (busy && !['set', 'closeDlg', 'slot', 'peek', 'sets', 'riders', 'copySeed'].includes(a)) return hurry(); ACTS[a](x, b); });
 sheet.addEventListener('input', e => { if (e.target.id === 'inDest') store.dest = e.target.value; if (e.target.name === 'diff') store.diff = e.target.value; });
 Board.el.addEventListener('pointerup', e => { if (phase() !== 'flip') return; if (busy) return hurry(); const r = Board.el.getBoundingClientRect(); ACTS.hold(clamp(Math.floor((e.clientX - r.left) / (r.width / 5)), 0, 4)); });
 for (const t of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(t, () => Snd.init(), { passive: true, capture: true });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'inDest' && e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!e.repeat) ACTS.board(); return; } // 한글 조합 중의 엔터는 넘긴다
+  if (e.repeat && (e.code === 'Space' || e.key === 'Enter') && !e.target.matches('input,textarea')) e.preventDefault(); // 누르고 있던 키가 새로 뜬 화면의 단추까지 누르지 않게
   if (e.ctrlKey || e.metaKey || e.altKey || dlg.open || e.target.matches('input[type=text],textarea')) return;
   const ph = phase(), n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
   if (e.key === 'Escape') { e.preventDefault(); return openSettings(); }
+  if (ph === 'flip' && e.repeat && (e.code === 'Space' || (e.key === 'Enter' && e.target.id === 'bFlip'))) { e.preventDefault(); if (!Press.auto) { Press.on = Press.auto = true; if (!busy) Lever.stay(); } return; } // 스페이스나 엔터를 누르고 있어도 이어서 돈다
   if (busy) { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) hurry(); } return; }
   if (ph === 'flip') { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) ACTS.flip(); } else if (n) ACTS.hold(n[1] - 1); else if (e.code === 'KeyS') ACTS.stop(); else if (e.code === 'KeyE') { if (!e.repeat) ACTS.press(); } return; }
   if (ph === 'title') return;

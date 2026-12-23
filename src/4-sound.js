@@ -70,6 +70,7 @@ const Snd = (() => {
     tunnel: f(n => { burst(0, 130, 0.5 + 0.12 * n, 0.8, 'lowpass'); tone(0, 64, 0.22, 0.6, { to: 48 }); }),
     cut: f(() => { const t = ac.currentTime; tone(0, 58, 0.5, 0.5, { to: 34 }); master.gain.setValueAtTime(1, t + 0.12); master.gain.linearRampToValueAtTime(0.0001, t + 0.18); master.gain.setValueAtTime(0.0001, t + 1.050); master.gain.linearRampToValueAtTime(1, t + 1.700); }),
     stamp: f(() => { tone(0, 130, 0.35, 0.12, { to: 70 }); burst(0, 480, 0.4, 0.06, 'lowpass'); }),
+    tie: f(() => { [0, 0.11, 0.2].forEach((at, i) => burst(at, 700 + i * 420, 0.2, 0.09, 'bandpass', 2.2)); tone(0.3, 150, 0.4, 0.14, { to: 74 }); burst(0.3, 420, 0.4, 0.07, 'lowpass'); [0, 4, 7, 12].forEach((n, i) => tone(0.36 + i * 0.07, 587.33 * Math.pow(2, n / 12), 0.11, 0.6)); }), // 끈을 조여 묶는 소리
     paper: f(() => { burst(0, 3800, 0.09, 0.09, 'highpass'); burst(0.05, 5200, 0.05, 0.07, 'highpass'); }),
     ratchet: f((i, heavy) => { burst(0, 1150 + i * 190, 0.26, 0.022, 'bandpass', 1.4); burst(0, 380 + i * 30, 0.3, 0.035, 'lowpass'); if (heavy) tone(0, 74 - i * 3, 0.16, 0.12, { type: 'triangle' }); }), // 레버가 한 칸씩 걸리는 소리
     clunk: f((g = 1) => { burst(0, 260, 0.85 * g, 0.1, 'lowpass'); burst(0, 2300, 0.2 * g, 0.035); tone(0, 118, 0.42 * g, 0.16, { to: 52 }); tone(0.012, 640, 0.05 * g, 0.2, { type: 'triangle', to: 600 }); burst(0.07, 900, 0.14 * g, 0.05); }), // 끝까지 당겨 철컥
