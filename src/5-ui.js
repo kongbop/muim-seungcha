@@ -15,8 +15,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* ----- 저장: 막혀 있어도 게임은 그대로 된다 ----- */
 const KEY = 'musung.v1';
 const store = {
-  set: { sfx: 0.8, bgm: 0.5, mute: false, speed: 1, shake: true, calm: null },
-  seen: {}, log: { items: {}, comps: {}, met: {}, pass: {}, runs: 0, clears: 0, far: 0, hit: 0 },
+  set: { sfx: 0.8, bgm: 0.5, mute: false, speed: 1, shake: true, calm: null, buzz: true, lefty: false },
+  seen: {}, log: { items: {}, comps: {}, met: {}, pass: {}, runs: 0, clears: 0, edge: 0, far: 0, hit: 0 },
   dest: '', diff: 'normal', pass: 'none', nextSeed: '', run: null
 };
 // 예전 버전에서 하던 판을 지금 규칙에 맞춘다. 선반이 5칸이던 때의 판은 칸을 2개 늘리고 운임은 그대로 둔다
@@ -25,7 +25,7 @@ function merge(old) { // 저장된 것을 기본값 위에 얹는다
   for (const k in store) if (old[k] != null) store[k] = store[k] && typeof store[k] === 'object' ? Object.assign(store[k], old[k]) : old[k];
   const l = store.log, r = store.run; if (r) store.run = r.v === 1 ? upgrade(r) : null;
   for (const k of [...Object.keys(l.items), ...Object.keys(l.comps)]) l.met[k] = 1; // 예전 기록에도 승차권과 도감을 채워 준다
-  if (l.far >= 3) l.pass.stand = 1; if (l.far >= 6) l.pass.group = 1; if (l.clears) l.pass.sleeper = 1;
+  if (l.far >= 3) l.pass.stand = 1; if (l.far >= 6) l.pass.group = 1; if (l.clears) l.pass.sleeper = 1; if (l.far >= 11) l.pass.galaxy = 1; SPOTS.forEach((z, i) => { if (l.far >= 9 + i) l.met[z.id] = 1; });
   if (!PASS[store.pass] || !l.pass[store.pass]) store.pass = 'none';
 }
 try { merge(JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* 저장이 막힌 곳에서는 처음 상태로 시작한다 */ }
@@ -38,12 +38,12 @@ const pace = () => store.set.speed || 1;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => store.set.calm == null ? still.matches : store.set.calm;
 const wait = ms => fast || ms <= 0 ? Promise.resolve() : new Promise(r => { const w = { r, t: setTimeout(() => { waits.delete(w); r(); }, ms / pace()) }; waits.add(w); });
-function hurry() { fast = true; for (const w of [...waits]) { clearTimeout(w.t); w.r(); } waits.clear(); Board.finish(); }
+function hurry() { fast = true; if (navigator.vibrate) buzz(0); for (const w of [...waits]) { clearTimeout(w.t); w.r(); } waits.clear(); Board.finish(); }
 
 /* ----- 플랩 표시판 ----- */
 const Board = {
   el: $('#board'), g: null, cw: 0, ch: 0, gap: 5, dpr: 0, keys: Array(CELLS).fill(''), tiles: new Map(),
-  anim: null, mark: null, win: null, mods: null, sparks: [], raf: 0, held: -1, ice: -1,
+  anim: null, mark: null, win: null, mods: null, sparks: [], raf: 0, held: -1, ice: -1, lift: 0,
   size(cw, ch, gap) {
     const dpr = Math.min(2.5, window.devicePixelRatio || 1);
     if (cw === this.cw && ch === this.ch && dpr === this.dpr) return;
@@ -78,17 +78,18 @@ const Board = {
   at(i) { return [(i % 5) * (this.cw + this.gap), Math.floor(i / 5) * (this.ch + this.gap)]; },
   kick() { if (!this.raf) this.raf = requestAnimationFrame(t => { this.raf = 0; this.paint(t); }); },
   paint(now) {
-    const { g, cw, ch, gap, dpr } = this; if (!g) return; let live = false;
+    const { g, cw, ch, gap, dpr } = this; if (!g) return; const up = this.anim ? 0 : this.lift, stay = this.ice >= 0 ? this.ice : holdSel; let live = up > 0.5; // 레버를 당기는 동안 붙잡지 않은 열의 플랩이 들썩인다
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.w, this.h);
     for (let i = 0; i < CELLS; i++) {
       const [x, y] = this.at(i), a = this.anim && this.anim.cells[i];
-      if (!a) { this.leaf(x, y, this.keys[i]); continue; }
+      if (!a) { if (up > 0.02 && i % 5 !== stay) this.leaf(x, y, this.keys[i], '', up * 0.27 + (up > 0.5 ? Math.sin(now * 0.05 + i * 1.7) * 0.012 : 0)); else this.leaf(x, y, this.keys[i]); continue; }
       const end = a.at.length - 1; if (now >= a.at[end]) { this.leaf(x, y, a.seq[end]); continue; }
       live = true; if (now < a.at[0]) { this.leaf(x, y, a.seq[0]); continue; }
       let k = 0; while (now >= a.at[k + 1]) k++;
       this.leaf(x, y, a.seq[k], a.seq[k + 1], (now - a.at[k]) / (a.at[k + 1] - a.at[k]));
     }
     if (this.mods) for (let i = 0; i < CELLS; i++) { const a = this.anim && this.anim.cells[i]; if (this.mods[i] && (!a || now >= a.at[a.at.length - 1])) this.badge(i, this.mods[i]); }
+    if (this.anim && this.anim.hot && now >= this.anim.hot[0]) { const q = 0.5 + 0.5 * Math.sin((now - this.anim.hot[0]) * 0.022); g.strokeStyle = `rgba(255,214,120,${0.45 + 0.5 * q})`; g.lineWidth = 3 + 2 * q; for (const i of this.anim.wait) { const [x, y] = this.at(i); g.strokeRect(x + 2, y + 2, cw - 4, ch - 4); } } // 마지막 열을 기다리는 동안 이어질 칸이 빛난다
     if (this.anim && !live) { const d = this.anim; this.anim = null; this.keys = d.keys; d.done(); }
     if (this.win && !this.anim && !this.mark) { g.strokeStyle = '#F2A541'; g.lineWidth = 2.5; for (const i of this.win) { const [x, y] = this.at(i); g.beginPath(); g.roundRect ? g.roundRect(x + 1.5, y + 1.5, cw - 3, ch - 3, 5) : g.rect(x + 1.5, y + 1.5, cw - 3, ch - 3); g.stroke(); } }
     const col = (c, tint, edge) => { const x = c * (cw + gap); g.fillStyle = tint; g.fillRect(x, 0, cw, this.h); g.fillStyle = edge; g.fillRect(x, 0, cw, 5); g.fillRect(x, this.h - 5, cw, 5); };
@@ -128,21 +129,23 @@ const Board = {
   flipTo(keys, o = {}) { // 왼쪽 열부터 0.12초 간격으로 멈춘다
     this.finish(); const from = this.keys, k = 1 / pace(), t0 = performance.now();
     this.mods = o.mods || null; if (fast || calm()) { this.set(keys, this.mods); if (!fast && !o.quiet) Snd.clack(); return wait(calm() ? 280 : 0); }
-    const cells = [], cols = new Set();
+    const cells = [], cols = new Set(), pow = o.power || 0, spin = 440 + 260 * pow;
+    if (!o.quiet) buzz([1, spin * k + 20, ...[0, 1, 2, 3].flatMap(() => [9, 120 * k - 9]), 16]); // 열이 하나씩 멈출 때마다 손에도 톡톡
     for (let i = 0; i < CELLS; i++) {
       const c = i % 5, r = Math.floor(i / 5);
       if (c === o.held || (o.only && !o.only.has(i))) { cells.push(null); continue; }
-      const n = 6 + Math.floor(Math.random() * 4), slow = o.late && c === 4 ? 3 : 0, at = [t0 + ((o.only ? 0 : c * 120) + r * 8) * k], seq = [from[i]];
-      for (let j = 1; j <= n + slow; j++) { at.push(at[j - 1] + (j > n ? 400 / 3 : 440 / n) * k); seq.push(j === n + slow ? keys[i] : Math.floor(Math.random() * 7)); }
+      const n = 6 + Math.floor(Math.random() * 4) + Math.round(3 * pow), slow = o.late && c === 4 ? 5 : 0, at = [t0 + ((o.only ? 0 : c * 120) + r * 8) * k], seq = [from[i]];
+      for (let j = 1; j <= n + slow; j++) { at.push(at[j - 1] + (j > n ? 90 + 26 * (j - n) : spin / n) * k); seq.push(j === n + slow ? keys[i] : Math.floor(Math.random() * 7)); }
       cells.push({ at, seq });
       if (!o.quiet && !cols.has(c)) { cols.add(c); for (let j = 1; j < at.length - 1; j++) Snd.tick((at[j] - t0) / 1000); Snd.clack((at[at.length - 1] - t0) / 1000); }
     }
-    return new Promise(done => { this.anim = { cells, keys: keys.slice(), done }; this.kick(); });
+    const last = cells.find((a, i) => a && i % 5 === 4), hot = o.late && last && last.at.length > 6 ? [last.at[last.at.length - 6], last.at[last.at.length - 1]] : null; if (hot && !o.quiet) Snd.hush((hot[0] - t0) / 1000, (hot[1] - hot[0]) / 1000);
+    return new Promise(done => { this.anim = { cells, keys: keys.slice(), done, hot, wait: hot ? o.late : null }; this.kick(); });
   },
   finish() { if (!this.anim) return; const d = this.anim; this.anim = null; this.keys = d.keys; d.done(); this.kick(); }
 };
-// 마지막 열이 4칸 이상 줄을 완성할 수 있으면 조금 더 뜸을 들인다
-const nearBig = b => { for (let r = 0; r < 4; r++) for (const d of [-1, 0, 1]) { const y = r - d, a = [1, 2, 3].map(k => { const q = r - d * k; return q >= 0 && q < 4 ? b[q * 5 + 4 - k] : -1; }); if (a[0] >= 0 && a[0] !== TUNNEL && a[0] === a[1] && a[1] === a[2]) return true; } return false; };
+// 마지막 열이 4칸 이상 줄을 완성할 수 있으면 조금 더 뜸을 들인다. 이어질 칸들을 돌려준다
+const nearBig = b => { const out = []; for (let r = 0; r < 4; r++) for (const d of [-1, 0, 1]) { const at = [1, 2, 3].map(k => { const q = r - d * k; return q >= 0 && q < 4 ? q * 5 + 4 - k : -1; }); if (at.some(i => i < 0)) continue; const a = at.map(i => b[i]); if (a[0] !== TUNNEL && a[0] === a[1] && a[1] === a[2]) out.push(...at); } return out.length ? [...new Set(out)] : null; };
 function words(text) { // 표시판에 글자 띄우기
   const k = Array(CELLS).fill(''), a = [...text].slice(0, 10), n = a.length > 5 ? Math.ceil(a.length / 2) : a.length;
   [a.slice(0, n), a.slice(n)].forEach((row, r) => row.forEach((c, j) => { k[(1 + r) * 5 + Math.floor((5 - row.length) / 2) + j] = c; }));
@@ -154,29 +157,56 @@ function arrivalBoard(name) { // 종점: 행선지 둘레를 등불과 달로 �
 }
 
 /* ----- 창밖 ----- */
+const dyeOf = p => { const h = p && (p.uni || p.back) ? (((p.uni || 1) - 1) * 70 + (p.back ? 165 : 0)) % 360 : 0; return h ? `hue-rotate(${h}deg)` : ''; }; // 거울 우주와 다음 우주는 색이 다르다
 const Scene = {
-  el: $('#scene'), g: null, dist: 400, speed: 1, route: 'main', sign: null, boost: 0, tun: -1e9, last: 0,
+  el: $('#scene'), g: null, dist: 400, speed: 1, sign: null, boost: 0, tun: -1e9, last: 0,
+  at: { route: 'main' }, old: null, kind: '', t0: 0, dur: 1, near: 0, nearOld: 0, tmp: document.createElement('canvas'), // at: 지금 창밖, old: 막 떠나온 곳, near: 구역에 다가간 정도
   size() {
     const d = Math.min(2, window.devicePixelRatio || 1), w = this.el.clientWidth, h = this.el.clientHeight; if (!w || (w === this.w && h === this.h)) return;
-    this.w = w; this.h = h; this.el.width = Math.round(w * d); this.el.height = Math.round(h * d); this.g = this.el.getContext('2d'); this.g.setTransform(d, 0, 0, d, 0, 0); this.draw(performance.now());
+    this.w = w; this.h = h; this.H = Math.min(h, w / 1.1); this.top = h - this.H; this.el.width = Math.round(w * d); this.el.height = Math.round(h * d); this.g = this.el.getContext('2d'); this.g.setTransform(d, 0, 0, d, 0, 0); this.tmp.width = this.el.width; this.tmp.height = this.el.height; this.d = d; this.draw(performance.now());
   },
-  arrive(name, now = performance.now()) { this.sign = { name, t: calm() ? now - 5000 : now, out: 0 }; this.draw(now); },
+  go(p, now2) { // 창밖을 바꾼다. 종점을 떠날 때는 떠오르고, 거울 우주를 드나들 때는 창이 뒤집힌다
+    if (JSON.stringify(p) === JSON.stringify(this.at)) return; const was = this.at, now = performance.now(); this.at = p; this.nearOld = this.near; this.near = now2 || calm() ? this.goal() : 0;
+    this.old = now2 || calm() || !this.g ? null : was; this.kind = !was.zone && p.zone === 'cloud' && !p.back ? 'rise' : !was.back !== !p.back ? 'flip' : 'fade'; this.dur = { rise: 6400, flip: 1500, fade: 2600 }[this.kind] / pace(); this.t0 = now;
+    const dye = () => { this.el.style.filter = dyeOf(p); }; clearTimeout(this.dt); if (this.old && this.kind !== 'fade') this.dt = setTimeout(dye, this.dur / 2); else dye();
+    document.body.classList.toggle('space', !!p.zone); Snd.space(p.zone ? ZONES.findIndex(z => z.id === p.zone) : -1); if (this.old && this.kind === 'rise') { this.boost = now + 6000 / pace(); Snd.rise(1 / pace()); } else if (this.old && this.kind === 'flip') Snd.mirror(); this.draw(now);
+  },
+  goal() { // 구역을 얼마나 지나왔는지: 라운드와 넘긴 횟수로 잰다
+    if (!run || !this.at.zone) return 0; const ph = run.phase, rd = run.rd; if (ph === 'arrive' || ph === 'end' || ph === 'route') return 1;
+    return 0.28 + 0.66 * clamp((run.round + (ph === 'flip' && rd ? rd.done / Math.max(1, rd.done + rd.left) : 0)) / roundsFor(run), 0, 1);
+  },
+  arrive(name, now = performance.now()) { this.sign = { name, end: this.at.route === 'dawn' || (run && run.sec % 8 === 0 && !placeOf(run.sec)?.zone), t: calm() ? now - 5000 : now, out: 0 }; this.draw(now); },
   leave() { if (this.sign) { if (calm()) this.sign = null; else if (!this.sign.out) this.sign.out = performance.now(); } this.draw(performance.now()); },
   step(now) {
     const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
-    let want = (this.route === 'express' ? 1.700 : this.route === 'local' ? 0.7 : 1) + (now < this.boost ? 2.200 : 0);
+    this.near += (this.goal() - this.near) * (1 - Math.exp(-dt * (this.sign ? 1.6 : 0.6))); let want = (this.at.route === 'express' ? 1.700 : this.at.route === 'local' ? 0.7 : 1) + (now < this.boost ? 2.200 : 0);
     if (this.sign && !this.sign.out) want = 0;
-    this.speed += (want - this.speed) * Math.min(1, dt * 2.200); this.dist += this.speed * 150 * dt * this.h / 100; Snd.setRate(this.speed < 0.08 ? 0 : clamp(this.speed, 0.4, 2.600));
+    this.speed += (want - this.speed) * Math.min(1, dt * 2.200); this.dist += this.speed * 150 * dt * this.H / 100; Snd.setRate(this.speed < 0.08 ? 0 : clamp(this.speed, 0.4, 2.600));
     if (this.sign && this.sign.out && now - this.sign.out > 1700) this.sign = null;
   },
+  paint(g, p, near, now) { // 한 곳의 풍경과 날씨. 창이 세로로 길면 풍경은 아래에 두고 위는 하늘로 채운다
+    const { w, H: h, top } = this, u = h / 100; g.save(); if (p.back) { g.translate(w, 0); g.scale(-1, 1); }
+    if (top > 0.5) { g.fillStyle = p.zone ? TOP[p.zone](near) : SKY[p.route][0]; g.fillRect(0, 0, w, top + 1); if (p.zone) stars(g, w, top, now, this.dist, w * top / (30 * h), p.zone === 'cloud' ? 0.7 : 1); g.translate(0, top); }
+    if (p.zone) { paintSpace(g, w, h, p.zone, p.route, this.dist, near, now); g.restore(); return; }
+    paintLand(g, w, h, p.route, this.dist); const n = Math.round(w / 13);
+    if (p.route === 'snow') { g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < n; i++) { const x = ((noise1(i) * w * 1.400 - now * 0.02 * (1 + this.speed * 1.500)) % (w * 1.400) + w * 1.400) % (w * 1.400) - w * 0.2, y = (noise1(i + 60) * h + now * (0.012 + 0.014 * noise1(i + 9))) % (h * 1.100); g.beginPath(); g.arc(x, y, (0.9 + 1.300 * noise1(i + 3)) * u, 0, 7); g.fill(); } }
+    else if (p.route !== 'coast' && p.route !== 'dawn') { g.strokeStyle = 'rgba(196,216,235,.30)'; g.lineWidth = 1.200; g.beginPath(); for (let i = 0; i < n; i++) { const x = ((noise1(i) * w * 1.400 - now * 0.05 * (0.6 + this.speed)) % (w * 1.400) + w * 1.400) % (w * 1.400) - w * 0.2, y = (noise1(i + 60) * h + now * (0.28 + 0.14 * noise1(i + 9))) % (h * 1.200) - h * 0.1; g.moveTo(x, y); g.lineTo(x - (2 + 6 * this.speed), y + 13 * u); } g.stroke(); }
+    g.fillStyle = 'rgba(215,230,245,.34)'; if (p.route !== 'snow' && p.route !== 'dawn') for (let i = 0; i < 12; i++) { g.beginPath(); g.arc(noise1(i + 200) * w, (noise1(i + 230) * h + now * 0.003 * (0.4 + noise1(i))) % h, (0.8 + 1.400 * noise1(i + 260)) * u, 0, 7); g.fill(); } g.restore();
+  },
+  over(p, near, now, a) { // 다른 풍경을 a만큼 겹친다
+    const t = this.tmp.getContext('2d'); t.setTransform(this.d, 0, 0, this.d, 0, 0); this.paint(t, p, near, now); this.g.save(); this.g.globalAlpha = a; this.g.drawImage(this.tmp, 0, 0, this.w, this.h); this.g.restore();
+  },
   draw(now) {
-    const { g, w, h } = this; if (!g) return; const u = h / 100;
-    paintLand(g, w, h, this.route, this.dist);
-    if (this.sign) { const s = this.sign, k = clamp((now - s.t) / 1700, 0, 1), o = s.out ? clamp((now - s.out) / 1600, 0, 1) : 0; paintSign(g, w, h, w * ((w < 420 ? 0.69 : 0.73) + 1.200 * Math.pow(1 - k, 3) - 1.700 * o * o * o), s.name); }
-    const n = Math.round(w / 13);
-    if (this.route === 'snow') { g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < n; i++) { const x = ((noise1(i) * w * 1.400 - now * 0.02 * (1 + this.speed * 1.500)) % (w * 1.400) + w * 1.400) % (w * 1.400) - w * 0.2, y = (noise1(i + 60) * h + now * (0.012 + 0.014 * noise1(i + 9))) % (h * 1.100); g.beginPath(); g.arc(x, y, (0.9 + 1.300 * noise1(i + 3)) * u, 0, 7); g.fill(); } }
-    else if (this.route !== 'coast' && this.route !== 'dawn') { g.strokeStyle = 'rgba(196,216,235,.30)'; g.lineWidth = 1.200; g.beginPath(); for (let i = 0; i < n; i++) { const x = ((noise1(i) * w * 1.400 - now * 0.05 * (0.6 + this.speed)) % (w * 1.400) + w * 1.400) % (w * 1.400) - w * 0.2, y = (noise1(i + 60) * h + now * (0.28 + 0.14 * noise1(i + 9))) % (h * 1.200) - h * 0.1; g.moveTo(x, y); g.lineTo(x - (2 + 6 * this.speed), y + 13 * u); } g.stroke(); }
-    g.fillStyle = 'rgba(215,230,245,.34)'; if (this.route !== 'snow' && this.route !== 'dawn') for (let i = 0; i < 12; i++) { g.beginPath(); g.arc(noise1(i + 200) * w, (noise1(i + 230) * h + now * 0.003 * (0.4 + noise1(i))) % h, (0.8 + 1.400 * noise1(i + 260)) * u, 0, 7); g.fill(); }
+    const { g, w, h } = this; if (!g) return; const u = h / 100, k = this.old ? clamp((now - this.t0) / this.dur, 0, 1) : 1; if (k >= 1) this.old = null;
+    if (!this.old) this.paint(g, this.at, this.near, now);
+    else if (this.kind === 'flip') { const c = Math.cos(Math.PI * k); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, 0); g.scale(Math.max(0.01, Math.abs(c)), 1); g.translate(-w / 2, 0); if (c > 0) this.paint(g, this.old, this.nearOld, now); else this.paint(g, this.at, this.near, now); g.restore(); }
+    else if (this.kind === 'rise') { // 땅이 아래로 멀어지고, 비구름을 뚫고 올라간다
+      const y = this.top + h * 1.7 * Math.pow(clamp(k / 0.62, 0, 1), 2.2), f = g.createLinearGradient(0, y - h * 1.5, 0, y); f.addColorStop(0, '#101A44'); f.addColorStop(1, SKY.dawn[0]); g.fillStyle = f; g.fillRect(0, 0, w, h); if (y < h) { g.save(); g.beginPath(); g.rect(0, y - 0.5, w, h); g.clip(); g.translate(0, y); if (this.old.back) { g.translate(w, 0); g.scale(-1, 1); } paintLand(g, w, this.H, 'dawn', this.dist); g.restore(); }
+      const a = smooth(0.5, 0.8, k); if (a > 0) this.over(this.at, this.near, now, a);
+      const cu = Math.min(u, w / 135); if (k > 0.16 && k < 0.92) for (let i = 0; i < 14; i++) { const q = (k - 0.16) / 0.76 * (1.7 + noise1(i + 5)) - noise1(i + 9) * 1.1, r = (20 + 24 * noise1(i + 1)) * cu; if (q < -0.2 || q > 1.3) continue; g.fillStyle = `rgba(${i % 2 ? '226,214,226' : '196,190,214'},${0.82 * smooth(-0.2, 0.05, q) * (1 - smooth(0.95, 1.3, q))})`; const x = (noise1(i + 3) * 1.1 - 0.05) * w, yy = lerp(-55, 160, q) * u; g.beginPath(); for (const [dx, dy, s] of [[0, 0, 1], [0.9, 0.2, 0.72], [-0.95, 0.24, 0.66], [0.3, -0.45, 0.7]]) { g.moveTo(x + (dx + s) * r, yy + dy * r); g.arc(x + dx * r, yy + dy * r, r * s, 0, 7); } g.fill(); }
+    } else { this.paint(g, this.old, this.nearOld, now); this.over(this.at, this.near, now, smooth(0, 1, k)); }
+    if (this.sign) { const s = this.sign, sh = Math.min(this.H, w / 2.1), tall = sh < this.H, flip = this.old && this.kind === 'flip', back = flip && k < 0.5 ? this.old.back : this.at.back, sx = flip ? Math.max(0.01, Math.abs(Math.cos(Math.PI * k))) : 1, // 창이 세로로 길면 역 이름판을 작게 아래에 둔다
+      q = clamp((now - s.t) / 1700, 0, 1), o = s.out ? clamp((now - s.out) / 1600, 0, 1) : 0; const x = w * ((w < 420 ? 0.69 : 0.73) + 1.200 * Math.pow(1 - q, 3) - 1.700 * o * o * o), up = this.old && this.kind === 'rise' ? h * 1.7 * Math.pow(clamp(k / 0.62, 0, 1), 2.2) : 0; g.save(); g.translate(w / 2 * (1 - sx), h - sh + up); g.scale(sx, 1); if (back) { g.translate(2 * x, 0); g.scale(-1, 1); } if (s.end) paintShip(g, tall ? w / 1.7 : sh, x - (tall ? w * 0.4 : Math.max(w * 0.46, 74 * sh / 100)), now, tall ? sh - w / 1.7 : 0); paintSign(g, w, sh, x, s.name); g.restore(); }
     const t = (now - this.tun) / 620; if (t >= 0 && t < 1) { g.fillStyle = '#020305'; g.fillRect(w * (1.050 - 2.700 * t), 0, w * 1.600, h); }
   },
   frame(now) { requestAnimationFrame(t => Scene.frame(t)); if (document.hidden || !Scene.g || now - Scene.last < 32) return; Scene.step(now); if (!calm()) Scene.draw(now); }
@@ -194,9 +224,17 @@ const LINES = {
   big: ['기관사가 놀라서 기적을 울렸습니다.', '표시판이 저러는 건 저도 처음 봅니다.', '열차가 빨라졌습니다. 기분 탓은 아닙니다.', '토큰 줍느라 승무원이 총출동했습니다.', '그 정도면 일등석도 타시겠습니다.'],
   over: ['여기까지입니다. 발밑을 조심하세요.', '운임이 모자랍니다. 우산은 가져가세요.', '이 역은 이름이 없습니다. 저도 유감입니다.', '내리실 문은 이쪽입니다. 또 뵙겠습니다.', '비가 그치면 다음 열차가 옵니다.']
 };
+const SPACE_LINES = { // 종점 뒤에서 하는 말
+  depart: ['출입문 닫습니다. 밖에는 공기가 없습니다.', '창문은 열지 마세요. 이번에는 진심입니다.', '걸어서 돌아가시려면 지금 내리셔야 합니다. 오래 걸립니다.', '여기부터는 무전이 안 됩니다. 저도 조금 심심합니다.', '정거장 사이가 멉니다. 빛으로도 한참 걸립니다.'],
+  arrive: ['운임 확인했습니다. 별도 요금은 없습니다. 별은 많지만요.', '이 역에서는 어제 한 분이 타셨습니다. 그게 손님이었습니다.', '정확하시군요. 여기까지 와서도 셈은 셈입니다.', '도장은 제가 찍겠습니다. 손을 놓으시면 떠다닙니다.', '잘 내셨습니다. 여기까지 표 없이 오신 분은 처음 봅니다.'],
+  black: ['불이 나갔습니다. 원래도 밖은 어두웠습니다.', '별빛으로는 토큰을 못 찾습니다.', '금방 켜집니다. 토큰은 떠내려갔습니다.', '방금 지나간 건 구멍입니다. 다행히 작았습니다.'],
+  over: ['여기서 내리시면 걸어서는 못 돌아가십니다.', '운임이 모자랍니다. 별은 구경하고 가셔도 됩니다.', '이 별은 이름이 없습니다. 저도 유감입니다.', '우주복은 분실물 보관소에 한 벌 있습니다. 조금 작습니다.'],
+  back: ['아까 지나온 곳입니다. 방향만 반대입니다.', '역 이름은 거꾸로 읽으시면 됩니다.', '왼손잡이셨습니까? 아까는 아니셨는데요.', '제 이름표도 뒤집혔습니다. 원래도 안 읽으셨겠지만요.']
+};
 const HINTS = {
+  zone: '종점 뒤로는 구역마다 규칙이 하나씩 붙습니다. 지금 구역의 규칙은 노선도 옆이나 모양표에서 볼 수 있습니다.',
   cart: '스탬프로 수하물을 사서 선반에 올리세요. 효과가 계속됩니다.',
-  flip: '넘기기를 누르세요. 같은 그림이 3칸 이상 이어지면 토큰입니다.',
+  flip: '레버를 끝까지 당기세요. 같은 그림이 3칸 이상 이어지면 토큰입니다. 넘기기 버튼을 눌러도 됩니다.',
   stop: `그만 넘기기를 누르면 라운드가 일찍 끝납니다. 남은 넘기기 ${CONFIG.leftoverPerStamp}번마다 스탬프 1개를 드립니다.`,
   hold: '집게를 누르면 그 열은 이번 넘기기에서 그대로 남습니다.',
   again: '노란 줄이 생긴 집게를 눌러 보세요. 세로로 이어진 열은 붙잡으면 다음에도 같은 점수가 납니다.',
@@ -219,8 +257,9 @@ const HINTS = {
   evil: '정전 뒤에는 위험한 손님이 찾아옵니다. 받을 것도 크고 잃을 것도 큽니다. 혼자 앉아도 됩니다.'
 };
 let sayTimer = 0;
+const anyOf = a => a[Math.floor(Math.random() * a.length)], linesOf = k => (run && run.sec > 8 && SPACE_LINES[k]) || LINES[k];
 function say(t, hint) {
-  if (LINES[t]) t = LINES[t][Math.floor(Math.random() * LINES[t].length)];
+  if (linesOf(t)) t = anyOf(linesOf(t));
   const q = $('#say'), g = $('#bSet'); $('#sayText').textContent = glue(t); q.className = 'say' + (hint ? ' hint' : '');
   if (q.offsetTop < g.offsetTop + g.offsetHeight && q.offsetLeft + q.offsetWidth > g.offsetLeft) q.classList.add('aside'); // 말이 길어 설정 버튼에 닿으면 옆으로 비킨다
   clearTimeout(sayTimer); sayTimer = setTimeout(() => $('#say').classList.add('off'), hint ? 15000 : 7000);
@@ -229,8 +268,15 @@ function hint(k) { if (store.seen[k]) return false; store.seen[k] = 1; say(HINTS
 
 /* ----- 화면 그리기 ----- */
 const withYeok = n => /역$/.test(n) ? n : n + '역';
-const stationName = sec => (sec - 1) % 8 === 7 ? (sec === 8 ? destName() : '순환역') : STATIONS[(sec - 1) % 8];
-const destName = () => run ? (run.dest.replace(/역$/, '') || run.dest) : '집';
+const destName = () => run ? (run.dest.replace(/역$/, '') || run.dest) : '집', flipWord = t => [...t].reverse().join(''); // 거울 우주에서는 이름도 거꾸로 적혀 있다
+const stationName = sec => { const p = placeOf(sec); if (!p) return sec === 8 ? destName() : STATIONS[sec - 1]; const n = p.zone ? p.zone.st : destName(); return p.back ? flipWord(n) : n; };
+const goalName = sec => sec <= 8 ? run.dest : stationName(Math.ceil(sec / 8) * 8); // 행선지판에 적힌 곳: 종점, 우주 끝, 거꾸로 된 종점
+const placeName = sec => { const p = placeOf(sec); return !p ? '' : (p.uni > 1 ? `${p.uni}번째 우주, ` : '') + (p.back ? '거꾸로 된 ' : '') + (p.zone ? p.zone.n : '땅'); };
+const zoneRule = sec => { const p = placeOf(sec); return !p ? '' : [p.zone && p.zone.d, p.back && MIRROR.d].filter(Boolean).join('. '); }, zoneShort = sec => { const p = placeOf(sec); return !p ? '' : [p.zone && p.zone.s, p.back && MIRROR.s].filter(Boolean).join(', '); };
+const sceneOf = () => { // 지금 창밖에 보여야 하는 곳
+  if (!run) return { route: 'main' }; const rest = between(), sec = run.phase === 'route' ? run.sec - 1 : run.sec, p = placeOf(sec), end = rest && sec % 8 === 0; if (!p) return { route: end ? 'dawn' : run.route };
+  return p.zone ? { route: run.route, zone: p.zone.id, back: p.back, uni: p.uni } : { route: end ? 'dawn' : run.route, back: true, uni: p.uni };
+};
 const phase = () => run ? run.phase : 'title';
 const between = () => phase() === 'arrive' || phase() === 'route' || phase() === 'end'; // 역에 서 있어서 노선이 아직 없을 때
 const now = () => calc(run, between() ? 'main' : run.route);
@@ -238,16 +284,16 @@ const MODE = { title: 'under', end: 'under', over: 'under', flip: 'play' };
 
 function drawTrip() {
   const ph = phase(); if (!run) return;
-  const past = run.sec - 1 + (ph === 'arrive' || ph === 'end' ? 1 : 0), loop = Math.floor((run.sec - 1) / 8) * 8, d = [...run.dest], show = Math.floor(d.length * Math.min(8, past) / 8);
+  const past = run.sec - 1 + (ph === 'arrive' || ph === 'end' ? 1 : 0), loop = Math.floor((run.sec - 1) / 8) * 8, d = [...goalName(run.sec)], show = Math.floor(d.length * Math.min(8, past - loop) / 8); app.classList.toggle('sky', run.sec > 8); app.classList.toggle('back', !!placeOf(run.sec)?.back);
   $('#dest').innerHTML = d.map((c, i) => `<i>${i < show ? esc(c) : ''}</i>`).join('') + '<span>행</span>';
   $('#dest').setAttribute('aria-label', '행선지');
   $('#line').innerHTML = Array.from({ length: 8 }, (_, i) => {
     const s = loop + i + 1, done = s <= past, here = s === past + 1, p = done ? 1 : here && !between() ? run.round / roundsFor(run) : 0;
-    const dk = tunnelAt(run, s) > 0;
-    return `<li class="${done ? 'done' : here ? 'now' : ''}${i === 7 ? ' last' : ''}${dk ? ' dk' : ''}" style="--p:${p}" title="${s}번째 역${dk ? ', 터널 있음' : ''}"><span class="hide">${s}번째 역${done ? ' 지남' : here ? ' 다음 역' : ''}${dk ? ', 터널 있음' : ''}</span></li>`;
+    const dk = tunnelAt(run, s) > 0, q = placeOf(s), z = q && q.zone, pl = q ? `;--pl:${PLANET[z ? z.id : 'home']}` : '', at2 = q ? ` ${z ? z.n : '거꾸로 된 종점'}` : '';
+    return `<li class="${done ? 'done' : here ? 'now' : ''}${i === 7 ? ' last' : ''}${dk ? ' dk' : ''}" style="--p:${p}${pl}" title="${s}번째 역${at2}${dk ? ', 터널 있음' : ''}"><span class="hide">${s}번째 역${at2}${done ? ' 지남' : here ? ' 다음 역' : ''}${dk ? ', 터널 있음' : ''}</span></li>`;
   }).join('');
-  const r = ROUTE[run.route];
-  $('#routeText').innerHTML = between() ? `<b>${past}번째 역</b><span>${esc(stationName(past))}</span>` : `<b>${run.sec}구간 ${r.n}</b><span>${r.s}</span>`;
+  const r = ROUTE[run.route], at = placeOf(run.sec);
+  $('#routeText').innerHTML = between() ? `<b>${past}번째 역</b><span>${esc(stationName(past))}</span>` : at ? `<b>${run.sec}구간 ${at.zone ? at.zone.n : '거꾸로 된 땅'}</b><span>${[zoneShort(run.sec), r.s].filter(Boolean).join(', ')}</span>` : `<b>${run.sec}구간 ${r.n}</b><span>${r.s}</span>`;
 }
 function drawFare() {
   if (!run) return; const ph = phase(), rd = run.rd, hand = ph === 'flip' ? (view ? view.hand : rd.hand) : 0, n = roundsFor(run);
@@ -287,6 +333,7 @@ function drawPlay() {
     b.setAttribute('aria-label', f ? `${c + 1}열은 얼어 있음` : `${c + 1}열 붙잡기${good ? ', 세로로 이어진 열' : ''}`); b.innerHTML = svg(f ? ICON.ice : ICON.clip) + `<span class="n">${c + 1}</span>`;
   });
   const more = stopStamps({ left }); // 도는 중에 버튼을 누르면 바로 결과를 보여 준다
+  Lever.n.textContent = Math.max(0, left); Lever.el.classList.toggle('off', !busy && rd.left <= 0); Lever.el.classList.toggle('tip', !store.seen.pull && !busy); Lever.el.classList.toggle('still', calm()); Lever.el.classList.toggle('heavy', !busy && risky());
   $('#bFlip').innerHTML = `넘기기<small>${left > 0 ? `${left}번 남음` : '마지막'}</small>`; $('#bFlip').disabled = !busy && rd.left <= 0;
   const reach = canReach(); $('#bStop').classList.toggle('reach', reach); // 이자까지 더하면 지금 멈춰도 운임이 되는지
   $('#bStop').innerHTML = `그만 넘기기<small>${!rd.done ? '한 번 넘긴 뒤에' : reach ? `운임 달성${more ? `, ${svg(ICON.stamp, 'mini', '스탬프')}+${more}` : ''}` : more ? `스탬프 +${more}` : '보너스 없음'}</small>`; $('#bStop').disabled = !rd.done; delete $('#bStop').dataset.sure;
@@ -361,7 +408,7 @@ const SHEETS = {
     const st = [o.base ? `라운드 ${o.base}` : '', o.left ? `그만 넘기기 ${o.left}` : '', o.sticker ? `여행사 스티커 ${o.sticker}` : ''].filter(Boolean).join(', ');
     const li = (t, v, c = '') => `<div class="${c}"><dt>${t}</dt><dd>${v}</dd></div>`;
     return `<div class="slip"><h2>${o.black ? '정전으로 라운드가 끝났습니다' : `${run.round}라운드 정산`}</h2><dl>${o.lost ? li('어둠 속에서 놓친 토큰', '-' + fmt(o.lost), 'bad') : ''}${li('손에 들고 온 토큰', '+' + fmt(o.hand))}${o.encore ? li(`막차 시간표 (마지막 점수 ${o.encoreN}번 더)`, '+' + fmt(o.encore), 'good') : ''}${o.rate ? li(o.capped ? `이자 (운임의 ${pct(CONFIG.loopInterestCap)}까지)` : `이자 ${pct(o.rate)}`, '+' + fmt(o.interest)) : li('이자', '없음')}${li('지갑', fmt(run.wallet), 'tot')}${li('이번 운임', fmt(fare), ok ? 'good' : 'bad')}${li(`스탬프 (${st})`, '+' + (o.base + o.left + o.sticker))}${o.umb ? li('비닐우산: 우산 그림값', '+' + r2(o.umb), 'good') : ''}${o.gone ? li(o.gone.map(nameOf).join(', '), '다 녹음', 'bad') : ''}${o.charged ? li('손 발전기', o.charged.length + '개 충전', 'good') : ''}</dl></div>
-    <p class="lead">${ok ? (left ? `운임이 모였습니다. 지금 출발하면 스탬프 ${left * CONFIG.stampPerSkippedRound}개를 더 받고 ${fmt(run.wallet - fare)}토큰이 남습니다.` : `운임을 내면 ${fmt(run.wallet - fare)}토큰이 남습니다.`) + (run.sec === 8 ? '' : ` 다음 운임은 ${fmt(fareAt(run, run.sec + 1))}입니다.`) : left ? `운임까지 ${fmt(fare - run.wallet)}토큰 남았습니다. 라운드가 ${left}번 더 있습니다.` : `운임이 ${fmt(fare - run.wallet)}토큰 모자랍니다.${hammer ? ' 비상 망치로 한 번 통과할 수 있습니다.' : ''}`}</p>
+    <p class="lead">${ok ? (left ? `운임이 모였습니다. 지금 출발하면 스탬프 ${left * CONFIG.stampPerSkippedRound}개를 더 받고 ${fmt(run.wallet - fare)}토큰이 남습니다.` : `운임을 내면 ${fmt(run.wallet - fare)}토큰이 남습니다.`) + (run.sec % 8 === 0 ? '' : ` 다음 운임은 ${fmt(fareAt(run, run.sec + 1))}입니다.`) : left ? `운임까지 ${fmt(fare - run.wallet)}토큰 남았습니다. 라운드가 ${left}번 더 있습니다.` : `운임이 ${fmt(fare - run.wallet)}토큰 모자랍니다.${hammer ? ' 비상 망치로 한 번 통과할 수 있습니다.' : ''}`}</p>
     <footer>${left ? `${ok ? `<button class="btn alt" type="button" data-act="pay">일찍 출발<small>스탬프 +${left * CONFIG.stampPerSkippedRound}</small></button>` : ''}<button class="btn go" type="button" data-act="next" ${main}>다음 라운드</button>` : `<button class="btn go" type="button" data-act="pay" ${main}>${ok ? `운임 ${fmt(fare)} 내기` : hammer ? '비상 망치로 통과하기' : '여기서 내리기'}</button>`}</footer>`;
   },
   arrive() {
@@ -370,44 +417,53 @@ const SHEETS = {
     ${riderList()}${callFoot()}`;
   },
   route() {
-    return `<header><div><h2>${run.sec}구간은 어느 쪽으로 갈까요?</h2><p class="lead">${run.sec === darkFrom(run) ? '이 구간부터 터널이 나옵니다. ' : ''}노선마다 운임과 라운드 수, 규칙이 다릅니다.</p></div></header>
-    <div class="picks" tabindex="-1" data-focus>${run.offer.map(id => { const r = ROUTE[id]; return `<button class="ticket" type="button" data-pick data-act="route:${id}"><canvas data-land="${id}" aria-hidden="true"></canvas><div><h3>${r.n}</h3><p>${r.d}</p>${preLine(id, odds(calc(run, 'main'), calc(run, id)))}<p class="n"><span>운임 <b>${fmt(fareFor(run, id))}</b></span><span>라운드 <b>${roundsFor(run, id)}</b>번</span></p></div></button>`; }).join('')}</div>`;
+    const at = placeOf(run.sec);
+    return `<header><div><h2>${at ? `${run.sec}구간, ${placeName(run.sec)}` : `${run.sec}구간은 어느 쪽으로 갈까요?`}</h2><p class="lead">${run.sec === darkFrom(run) ? '이 구간부터 터널이 나옵니다. ' : ''}${at ? `<b class="zr"><span class="full">${zoneRule(run.sec)}.</span><span class="brief">${zoneShort(run.sec)}.</span></b> 어느 쪽으로 갈까요?` : '노선마다 운임과 라운드 수, 규칙이 다릅니다.'}</p></div></header>
+    <div class="picks" tabindex="-1" data-focus>${run.offer.map(id => { const r = ROUTE[id]; return `<button class="ticket" type="button" data-pick data-act="route:${id}"><canvas data-land="${id}" aria-hidden="true"></canvas><div><h3>${routeName(r, run.sec)}</h3><p>${r.d}</p>${preLine(id, odds(calc(run, 'main'), calc(run, id)))}<p class="n"><span>운임 <b>${fmt(fareFor(run, id))}</b></span><span>라운드 <b>${roundsFor(run, id)}</b>번</span></p></div></button>`; }).join('')}</div>`;
   },
   recap() {
     const past = run.phase === 'end' ? run.sec : run.sec - 1, was = run.prev || {}, li = (t, v, rec) => `<div><dt>${t}</dt><dd>${rec ? '<em class="new">신기록</em>' : ''}${v}</dd></div>`;
     const got = (run.got || []).map(id => PASS[id]).filter(Boolean), next = PASSES.find(p => p.how && !store.log.pass[p.id]), t = passOf(run);
-    return `${got.map(p => `<p class="goal got">${svg(PASS_ART[p.id])}<span><b>${p.n}</b>${josa(p.n, '을', '를')} 주웠습니다. ${p.d}</span></p>`).join('')}<div class="slip"><dl>${li('지나온 역' + (t.id === 'none' ? '' : ` (${t.n})`), past + '개', was.far > 0 && past > was.far)}${li('최고 한 방' + (run.bestText ? ` (${esc(run.bestText)})` : ''), fmt(run.best), was.hit > 0 && run.best > was.hit)}${li('넘긴 횟수, 함께 탄 손님', `${run.flips}번, ${Object.values(run.comps).reduce((a, b) => a + b, 0)}명`)}${li('씨앗값', `<span style="font-size:16px">${esc(run.seed)}</span>`)}</dl>
+    return `${got.map(p => `<p class="goal got">${svg(PASS_ART[p.id])}<span><b>${p.n}</b>${josa(p.n, '을', '를')} 주웠습니다. ${p.d}</span></p>`).join('')}<div class="slip"><dl>${li('지나온 역' + (t.id === 'none' ? '' : ` (${t.n})`), past + '개' + (past > 8 ? `, ${placeName(past)}` : ''), was.far > 0 && past > was.far)}${li('최고 한 방' + (run.bestText ? ` (${esc(run.bestText)})` : ''), fmt(run.best), was.hit > 0 && run.best > was.hit)}${li('넘긴 횟수, 함께 탄 손님', `${run.flips}번, ${Object.values(run.comps).reduce((a, b) => a + b, 0)}명`)}${li('씨앗값', `<span style="font-size:16px">${esc(run.seed)}</span>`)}</dl>
     ${run.shelf.length ? `<div class="riders last" role="group" aria-label="마지막 선반">${run.shelf.map(x => `<span title="${ITEM[x.id].n} ★${x.lv}">${svg(ITEM_ART[x.id], '', `${ITEM[x.id].n} ★${x.lv}`)}</span>`).join('')}</div>` : ''}</div>
     ${next ? `<p class="goal">${svg(ICON.find)}<span>다음 승차권: ${next.how}</span></p>` : ''}`;
   },
   over() {
-    return `<header><div><h2>이름 없는 역에 내렸습니다</h2><p class="lead">운임이 ${fmt(run.last.short)}토큰 모자랐습니다. 다음 막차는 금방 옵니다.</p></div></header>${SHEETS.recap()}<footer><button class="btn alt" type="button" data-act="home">처음 화면</button><button class="btn go" type="button" data-act="again" ${main}>다시 타기</button></footer>`;
+    return `<header><div><h2>이름 없는 ${run.sec > 8 ? '별' : '역'}에 내렸습니다</h2><p class="lead">운임이 ${fmt(run.last.short)}토큰 모자랐습니다. 다음 막차는 금방 옵니다.</p></div></header>${SHEETS.recap()}<footer><button class="btn alt" type="button" data-act="home">처음 화면</button><button class="btn go" type="button" data-act="again" ${main}>다시 타기</button></footer>`;
   },
   end() {
-    const d = esc(destName());
-    return `<header><div><h2>이번 역은 ${d}, ${d}역입니다</h2><p class="lead">종점입니다. 잊으신 물건은 맡아 두겠습니다.</p></div></header>${SHEETS.recap()}<footer><button class="btn alt" type="button" data-act="home">내리기</button><button class="btn go" type="button" data-act="loop" ${main}>순환선 계속 타기</button></footer>`;
+    const d = esc(stationName(run.sec)), e = ENDS(run.sec);
+    return `<header><div><h2>이번 역은 ${d}, ${withYeok(d)}입니다</h2><p class="lead">${e.lead}</p></div></header>${SHEETS.recap()}<footer><button class="btn alt" type="button" data-act="home">내리기</button><button class="btn go" type="button" data-act="loop" ${main}>${e.go}<small>운임이 역마다 ${e.rate}배</small></button></footer>`;
   }
 };
+// 여덟 역마다 한 번씩 내릴 수 있다: 종점, 우주 끝, 거꾸로 된 종점, 다음 우주의 끝
+function ENDS(sec) {
+  const k = sec / 8, uni = Math.ceil((k - 1) / 2), C = CONFIG, rate = k > 1 ? C.mirrorGrowth : C.spaceGrowth;
+  if (k === 1) return { rate, come: '다 왔습니다. 밖은 벌써 아침입니다.', bye: '비가 그쳤습니다. 우산은 두고 내리지 마세요.', lead: '종점입니다. 맞은편 승강장에는 우주선이 서 있습니다. 배가 아니라 노선입니다. 우주 끝까지 갑니다.', go: '우주선 타기', say: `우주선으로 갈아타시겠습니다. 이제 운임은 역마다 ${rate}배가 되고, 이자는 운임의 ${pct(C.loopInterestCap)}까지만 드립니다.` };
+  if (k % 2 === 0) return { rate, come: uni > 1 ? `${uni}번째 우주의 끝입니다. 이쯤 되면 제가 표를 사 드려야 할 것 같습니다.` : '우주 끝입니다. 여기까지 태워 드린 손님은 처음입니다.', bye: '더 가실 분은 안 계시지요. 계시는군요.', lead: `${uni > 1 ? `${uni}번째 우주의 끝입니다.` : '우주 끝입니다. 더 갈 곳이 없습니다.'} 선로는 검은 구멍을 한 바퀴 돌아 거울 속으로 이어집니다.`, go: '거울 속으로 가기', say: `꽉 잡으세요. 거울 속에서는 운임이 역마다 ${rate}배가 됩니다.` };
+  return { rate, come: '이상합니다. 저희가 떠난 곳으로 돌아왔습니다.', bye: '여기서 내리시면 오른손이 왼손이 됩니다. 잘 생각하세요.', lead: '떠난 곳과 똑같이 생겼는데 모든 것이 거꾸로입니다. 거울 우주의 종점입니다.', go: '다음 우주로 가기', say: `${uni + 1}번째 우주로 갑니다. 이번에도 표는 없으시군요.` };
+}
 // 연달아 누르다가 상점이나 손님을 건너뛰지 않게, 새 화면의 버튼은 잠깐 흐렸다가 켜진다
 let sheetAt = -1e9, sheetPh = '', freshT = 0; const GUARD = { settle: 500, cart: 400 }, guardMs = () => GUARD[phase()] || 300, tooSoon = () => performance.now() - sheetAt < guardMs();
 function drawSheet() {
   const ph = phase(); if (ph !== sheetPh) { sheetPh = ph; sheetAt = ph === 'title' ? -1e9 : performance.now(); sheet.classList.toggle('fresh', ph !== 'title' && ph !== 'flip'); clearTimeout(freshT); freshT = setTimeout(() => sheet.classList.remove('fresh'), guardMs()); } if (ph === 'flip') { sheet.innerHTML = ''; return; }
   if (ph === 'cart' || ph === 'arrive' || ph === 'guest') for (const id of ph === 'cart' ? [...run.offer, run.snack] : run.offer) if (id) store.log.met[id] = 1;
   sheet.innerHTML = SHEETS[ph]();
-  for (const c of sheet.querySelectorAll('canvas[data-land]')) { const w = c.clientWidth || 150, h = c.clientHeight || 112, d = Math.min(2, devicePixelRatio || 1); c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d); paintLand(g, w, h, c.dataset.land, 700); }
+  for (const c of sheet.querySelectorAll('canvas[data-land]')) { const w = c.clientWidth || 150, h = c.clientHeight || 112, d = Math.min(2, devicePixelRatio || 1); c.width = w * d; c.height = h * d; const g = c.getContext('2d'), p = placeOf(run.sec); g.scale(d, d); if (p && p.back) { g.translate(w, 0); g.scale(-1, 1); } c.style.filter = dyeOf(p); if (p && p.zone) paintSpace(g, w, h, p.zone.id, c.dataset.land, 700, 0.62, 3000); else paintLand(g, w, h, c.dataset.land, 700); }
 }
 const lying = matchMedia('(max-height:540px) and (min-width:560px)'); // 1-head.html의 같은 조건과 짝
 function fit() { // 남는 높이에 맞춰 표시판 크기를 정한다
+  if (app.dataset.mode === 'ride') return Scene.size();
   app.classList.remove('tight', 'tighter', 'tightest', 'dense');
-  const under = app.dataset.mode === 'under', flat = lying.matches, W = $('#center').clientWidth - 20, gap = 5, narrow = innerWidth < 680 && !flat, win = $('.win');
+  const under = app.dataset.mode === 'under', flat = lying.matches, W = $('#center').clientWidth - 20 - (under ? 0 : Lever.el.offsetWidth + 8), gap = 5, narrow = innerWidth < 680 && !flat, win = $('.win');
   win.classList.toggle('low', win.clientHeight < 90 && innerWidth >= 560); win.style.setProperty('--sx', $('#dest').offsetWidth + 'px');
   const others = [...app.children].filter(e => !e.classList.contains('cabin') && !(flat && e === rack) && e.offsetHeight > 2).reduce((a, e) => a + e.offsetHeight + 9, 16);
   app.classList.toggle('dense', !narrow && !flat && !under && others + Math.max($('#tSym').scrollHeight, $('#tShp').scrollHeight) > innerHeight); // 옆 표가 길어 넘치면 표만 촘촘하게
   const around = flat ? (under ? 34 : $('#rig').offsetHeight - Board.el.offsetHeight) : under ? 50 + sheet.offsetHeight : $('#play').offsetHeight - Board.el.offsetHeight;
-  const cw = Math.floor((Math.min(W, under ? (flat ? innerWidth * 0.46 - 20 : 460) : 640) - gap * 4) / 5), ch = clamp(Math.floor((innerHeight - others - around - gap * 3) / 4), flat || (under && innerHeight < 801) ? 36 : under || app.classList.contains('deep') || innerHeight < 706 ? 40 : 46, Math.floor(cw * 0.96));
-  const w = Math.min(cw, Math.floor(ch * (narrow && !under ? 1.500 : 1.300))), rig = w * 5 + gap * 4 + 20; Board.size(w, ch, gap);
+  const cw = Math.floor((Math.min(W, under ? (flat ? innerWidth * 0.46 - 20 : 460) : 640) - gap * 4) / 5), ch = clamp(Math.floor((innerHeight - others - around - gap * 3) / 4), flat || (under && innerHeight < 801) ? 36 : under || app.classList.contains('deep') || innerHeight < 706 ? 40 : 46, Math.floor(cw * (innerWidth >= 680 && innerWidth < 980 && innerHeight >= 780 ? 1.12 : 0.96)));
+  const w = Math.min(cw, Math.floor(ch * (narrow && !under ? 1.500 : 1.300))), rig = w * 5 + gap * 4 + 20 + (under ? 0 : Lever.el.offsetWidth + 8); Board.size(w, ch, gap); $('#rig').classList.toggle('lefty', !!store.set.lefty || !!(run && placeOf(run.sec)?.back)); /* 거울 우주에서는 레버도 반대쪽에 있다 */ Lever.size();
   if (app.dataset.mode === 'play') { app.style.setProperty('--rig', rig + 'px'); app.style.setProperty('--play', flat ? 'none' : Math.max(rig, narrow || $('#bCall').hidden ? 420 : 560) + 'px'); } else { app.style.removeProperty('--rig'); app.style.removeProperty('--play'); }
-  if (!flat && (app.dataset.mode === 'over' || /over|end/.test(app.dataset.phase))) for (const c of narrow ? ['tight', 'tighter', 'tightest'] : ['tight']) if (document.documentElement.scrollHeight > innerHeight + 1) app.classList.add(c); // 한 화면을 넘칠 때만 촘촘하게
+  if (!flat && (app.dataset.mode === 'over' || /over|end|title/.test(app.dataset.phase))) for (const c of narrow ? ['tight', 'tighter', 'tightest'] : ['tight']) if (document.documentElement.scrollHeight > innerHeight + 1) app.classList.add(c); // 한 화면을 넘칠 때만 촘촘하게
   Scene.size();
 }
 function refresh(focus) {
@@ -454,7 +510,7 @@ async function flipOnce() {
   const early = ev.pops.filter(id => EARLY.includes(id));
   save(); holdSel = -1; view = { hand: hand0, gauge: dark0, on: on0, left: left0 - 1 + early.filter(id => id !== 'chili').length }; Board.mark = null; $('#log').textContent = ''; Board.held = ev.held; Board.ice = ev.iced ? ev.held : -1;
   meter(0, early.length ? names(early) + ' 터짐' : ev.pity ? '기적이 다가온다' : '이번 넘기기'); if (early.length) { early.forEach(ping); Snd.ring(2); } drawPlay(); Board.ice = ev.iced ? ev.held : -1;
-  await Board.flipTo(ev.board, { held: ev.held, late: nearBig(ev.board), mods: ev.mods });
+  const power = Lever.power; Lever.power = 0; await Board.flipTo(ev.board, { held: ev.held, late: nearBig(ev.board), mods: ev.mods, power });
   Board.held = Board.ice = -1;
   if (ev.tunnels) {
     Snd.tunnel(ev.tunnels); Scene.tun = performance.now(); blink('blink'); view.gauge = dark0 + ev.tunnels; drawPlay();
@@ -489,6 +545,61 @@ function closeRound() {
   endRound(run); view = null; holdSel = -1; refresh(true); Snd.stamp();
   if (!run.last.black) { if (!hint('settle') && canLeave(run)) hint('early'); }
 }
+/* ----- 레버: 끌어내리면 표시판이 돈다. 짧게 누르거나 넘기기 버튼을 쓰면 저절로 당겨진다 ----- */
+const SWITCH = 'switch' in HTMLInputElement.prototype; let ticEl = null, ticAt = 0; // 진동을 못 쓰는 사파리에서는 스위치를 켤 때의 딸깍을 빌린다
+function buzz(p) {
+  if (store.set.buzz === false) return; const ua = navigator.userActivation;
+  if (navigator.vibrate) { if (!ua || ua.hasBeenActive) try { navigator.vibrate(p); } catch { /* 진동이 없어도 된다 */ } return; }
+  const t = performance.now(); if (!SWITCH || Array.isArray(p) || t - ticAt < 45) return; ticAt = t;
+  if (!ticEl) { ticEl = document.createElement('label'); ticEl.style.display = 'none'; ticEl.setAttribute('aria-hidden', 'true'); ticEl.innerHTML = '<input type="checkbox" switch tabindex="-1">'; ticEl.addEventListener('click', e => e.stopPropagation()); document.body.append(ticEl); }
+  ticEl.click();
+}
+const Lever = {
+  el: $('#lever'), well: $('.lv-well'), knob: $('.lv-knob'), rod: $('.lv-rod'), n: $('#lvN'),
+  span: 110, p: 0, v: 0, upAt: -1e9, notch: 0, grab: null, auto: 0, raf: 0, t: 0, want: false, power: 0, // p: 0은 맨 위, 1은 맨 아래
+  size() { const h = this.well.clientHeight; if (!h) return; this.span = clamp(h - this.knob.offsetHeight - 16, 60, innerWidth < 680 || lying.matches ? 112 : 150); this.el.style.setProperty('--s', this.span + 'px'); this.paint(); },
+  paint() { // 손잡이가 축을 따라 앞으로 넘어온다: 가운데를 지날 때 가장 가깝고 크다
+    const a = (this.p - 0.5) * 2, y = a * this.span / 2, k = 0.9 + 0.17 * Math.sqrt(Math.max(0, 1 - a * a * 0.8)), x = this.grab && this.grab.heavy && !calm() ? Math.sin(this.p * 90) * 1.3 : 0;
+    this.knob.style.transform = `translate(${x}px,${y}px) scale(${k})`; this.rod.style.transform = `scaleY(${y / 50})`;
+  },
+  put(p) { // 손잡이를 옮긴다. 내려가면서 눈금을 지날 때마다 걸린다
+    const n = Math.floor(p / 0.18); if (n > this.notch && p < 0.97 && this.grab) { Snd.ratchet(n, this.grab.heavy); buzz(7); } this.notch = n; this.p = p; this.paint();
+    Board.lift = busy || calm() ? 0 : clamp(p, 0, 1); Board.kick();
+  },
+  down(e) {
+    if (phase() !== 'flip' || (e.pointerType === 'mouse' && e.button) || this.grab || (!busy && run.rd.left <= 0)) return; e.preventDefault(); try { this.el.setPointerCapture(e.pointerId); } catch { /* 캡처가 안 돼도 끌기는 된다 */ }
+    this.auto = 0; this.v = 0; this.grab = { id: e.pointerId, y: e.clientY, p: this.p, t: performance.now(), far: 0, ly: e.clientY, lt: performance.now(), vy: 0, armed: true, heavy: risky() }; this.el.classList.add('held'); Snd.click(); // heavy: 정전 위험이 크면 뻑뻑하다
+  },
+  move(e) {
+    const g = this.grab; if (!g || e.pointerId !== g.id) return; const t = performance.now(), dt = Math.max(1, t - g.lt); g.vy = g.vy * 0.5 + (e.clientY - g.ly) / dt * 0.5; g.ly = e.clientY; g.lt = t; g.far = Math.max(g.far, Math.abs(e.clientY - g.y));
+    const p = g.p + (e.clientY - g.y) / this.span * (g.heavy ? 0.68 : 1); this.put(p > 1 ? 1 + Math.min(0.05, (p - 1) * 0.12) : p < 0 ? Math.max(-0.05, p * 0.12) : p);
+    if (g.armed && this.p >= 0.93) { g.armed = false; this.fire(clamp(g.vy / 1.6, 0, 1)); } else if (!g.armed && this.p < 0.3) { g.armed = true; g.heavy = risky(); g.y = e.clientY; g.p = this.p; } // 손을 떼지 않고 올렸다가 다시 당겨도 된다
+  },
+  up(e) {
+    const g = this.grab; if (!g || e.pointerId !== g.id) return; this.grab = null; this.upAt = performance.now(); this.el.classList.remove('held'); // upAt: 놓을 때 따라오는 클릭이 도는 것을 건너뛰지 않게
+    if (e.type === 'pointerup' && g.armed) { // 살짝 누르면 저절로, 확 잡아채면 놓아도 끝까지 내려간다
+      if (g.far < 8 && performance.now() - g.t < 400) return ACTS.flip(); if (this.p > 0.4 && g.vy > 0.55) { this.p = Math.max(this.p, 0.7); return this.fire(clamp(g.vy / 1.6, 0, 1), true); }
+    }
+    this.go();
+  },
+  fire(power, thrown) {
+    store.seen.pull = 1; this.el.classList.remove('tip'); this.power = power; Snd.clunk(0.8 + 0.4 * power); buzz(26); this.jolt(); if (thrown) this.pull();
+    if (busy) { this.want = true; hurry(); } else ACTS.flip(true); // 도는 중에 당기면 지금 것을 바로 보여 주고 이어서 돌린다
+  },
+  jolt() { if (calm()) return; const r = $('#rig'); r.classList.remove('thud', 'shake'); void r.offsetWidth; r.classList.add('thud'); },
+  pull() { if (calm()) return; this.auto = performance.now(); this.go(); }, // 저절로 당겨지는 모습만 보여 준다
+  go() { if (this.raf) return; this.t = performance.now(); this.raf = requestAnimationFrame(t => this.step(t)); },
+  step(now) {
+    this.raf = 0; const dt = clamp((now - this.t) / 1000, 0.001, 0.034); this.t = now; if (this.grab) return;
+    if (this.auto) { const k = clamp((now - this.auto) / 110, 0, 1); this.put(Math.max(this.p, k * k)); if (now - this.auto > 170) this.auto = 0; return this.go(); }
+    if (calm()) { this.v = 0; return this.put(0); }
+    for (let i = 0; i < 3; i++) { this.v += (-520 * this.p - 26 * this.v) * dt / 3; this.p += this.v * dt / 3; } // 용수철
+    if (this.p < -0.045) { if (this.v < -1.2) Snd.spring(clamp(-this.v / 9, 0.3, 1)); this.p = -0.045; this.v *= -0.32; }
+    if (Math.abs(this.p) < 0.002 && Math.abs(this.v) < 0.03) { this.v = 0; return this.put(0); } this.put(this.p); this.go();
+  }
+};
+for (const t of ['down', 'move', 'up']) Lever.el.addEventListener('pointer' + t, e => Lever[t](e)); for (const t of ['pointercancel', 'lostpointercapture']) Lever.el.addEventListener(t, e => Lever.up(e));
+
 // 정전 위험이 클 때는 연달아 누르다가 원치 않게 넘기지 않도록 잠깐 쉰다
 let flipEnd = -1e9; const RISK = 0.2, REST = 450, risky = () => phase() === 'flip' && run.rd.hand > 0 && blackoutChance(run, holdSel) >= RISK;
 async function act(fn) {
@@ -496,7 +607,9 @@ async function act(fn) {
   busy = true; fast = false; drawPlay();
   try { await fn(); } catch (e) { console.error(e); view = null; $('#dark').className = 'dark'; refresh(); }
   busy = false; fast = false; view = null; save(); if (phase() === 'flip') { drawPlay(); drawFare(); drawTables(); drawRack(); if (document.activeElement === document.body) $('#bFlip').focus({ preventScroll: true });
-    flipEnd = performance.now(); if (risky()) { $('#bFlip').classList.add('rest'); setTimeout(() => $('#bFlip').classList.remove('rest'), REST); } if (canReach() && (!$('#say').classList.contains('hint') || $('#say').classList.contains('off'))) hint('reach'); } // 방금 띄운 도움말은 덮지 않는다
+    flipEnd = performance.now(); if (risky()) { $('#bFlip').classList.add('rest'); setTimeout(() => $('#bFlip').classList.remove('rest'), REST); } if (canReach() && (!$('#say').classList.contains('hint') || $('#say').classList.contains('off'))) hint('reach'); // 방금 띄운 도움말은 덮지 않는다
+    if (Lever.want) { Lever.want = false; if (run.rd.left > 0 && !risky()) return ACTS.flip(true); } } // 도는 중에 레버를 또 당겨 두었으면 이어서 돌린다. 정전 위험이 커졌으면 멈춰서 다시 묻는다
+  Lever.want = false;
 }
 
 /* ----- 버튼마다 하는 일 ----- */
@@ -504,15 +617,19 @@ const makeSeed = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ2
 function begin(dest, diff, pass = store.pass) {
   const l = store.log; dest = [...String(dest).trim()].slice(0, 8).join(''); store.dest = dest; store.diff = diff; l.runs++;
   run = newRun({ seed: store.nextSeed || makeSeed(), dest: dest || '집', diff, pass: l.pass[pass] ? pass : 'none' }); store.nextSeed = ''; run.prev = { hit: l.hit, far: l.far }; openRun(run);
-  Scene.route = 'main'; Scene.leave(); Board.set(Array(CELLS).fill('')); refresh(true); say(run.phase === 'guest' ? '단체로 타셨군요. 일행은 어느 분입니까?' : 'depart'); setTimeout(() => { if (phase() === 'cart') hint('cart'); }, 2600); save();
+  Scene.go(sceneOf()); Scene.leave(); Board.set(Array(CELLS).fill('')); refresh(true); say(run.phase === 'guest' ? '단체로 타셨군요. 일행은 어느 분입니까?' : 'depart'); setTimeout(() => { if (phase() === 'cart') hint('cart'); }, 2600); save();
 }
 function bestLog() { const l = store.log; l.hit = Math.max(l.hit, run.best); l.far = Math.max(l.far, run.phase === 'end' || run.phase === 'arrive' ? run.sec : run.sec - 1); }
+async function vista(kick, title, text, ms, late = 500) { // 창밖을 크게 펼쳐 보여 준다. 누르면 넘어간다
+  if (calm() || document.hidden) return; const c = $('#card'); app.dataset.mode = 'ride'; sheet.innerHTML = ''; c.classList.remove('on'); c.innerHTML = `<p class="n">${kick}</p><h2>${title}</h2><p>${text}</p>`; $('#say').classList.add('off'); scrollTo(0, 0); Scene.size();
+  await wait(late); c.classList.add('on'); await wait(ms); if (fast) Scene.old = null; // 건너뛰었으면 풍경도 바로 바꾼다
+}
 async function payFare() {
   const sec = run.sec, name = stationName(sec), o = arrive(run); bestLog();
-  if (!o) { store.run = null; app.dataset.phase = 'over'; app.dataset.mode = 'under'; sheet.innerHTML = ''; fit(); Snd.over(); say('over'); await Board.flipTo(words('이름없는역')); await wait(900); return refresh(true); }
+  if (!o) { store.run = null; app.dataset.phase = 'over'; app.dataset.mode = 'under'; sheet.innerHTML = ''; fit(); Snd.over(); say('over'); await Board.flipTo(words(sec > 8 ? '이름없는별' : '이름없는역')); await wait(900); return refresh(true); }
   const got = passesEarned(run, o).filter(id => !store.log.pass[id]); for (const id of got) store.log.pass[id] = 1; if (got.length) run.got = [...(run.got || []), ...got];
   save(); Scene.arrive(withYeok(name)); drawTrip(); drawFare(); drawRack();
-  if (run.phase === 'end') { store.log.clears++; app.dataset.phase = 'end'; app.dataset.mode = 'under'; sheet.innerHTML = ''; Scene.route = 'dawn'; fit(); Snd.whistle(); await Board.flipTo(arrivalBoard(name)); Snd.end(); say(`다 왔습니다. 밖은 벌써 아침입니다.${got.length ? ` 분실물 보관소에 ${got.map(id => PASS[id].n).join(', ')}도 있더군요.` : ''}`); await wait(1700); return refresh(true); }
+  if (run.phase === 'end') { if (sec === 8) store.log.clears++; if (sec === 16) store.log.edge = (store.log.edge || 0) + 1; Scene.go(sceneOf()); Snd.whistle(); await vista(`${sec}번째 역`, esc(name), ENDS(sec).come, 2600, 1500); app.dataset.phase = 'end'; app.dataset.mode = 'under'; sheet.innerHTML = ''; fit(); await Board.flipTo(arrivalBoard(name)); Snd.end(); say(`${calm() ? ENDS(sec).come : ENDS(sec).bye}${got.length ? ` 분실물 보관소에 ${got.map(id => PASS[id].n).join(', ')}도 있더군요.` : ''}`); await wait(1700); return refresh(true); }
   Snd.station(); app.dataset.mode = 'play'; app.dataset.phase = 'station'; for (const b of holdBtns) b.disabled = true; $('#log').textContent = ''; meter(0, withYeok(name)); $('#mVal').textContent = ''; Board.mark = null; fit(); if (got.length) { Snd.stamp(); say(`분실물 보관소에서 ${got.map(id => `‘${PASS[id].n}’`).join(', ')}${josa(PASS[got[got.length - 1]].n, '을', '를')} 찾았습니다. 다음에 타실 때 쓰세요.`, true); } else if (!o.hammer && run.wallet <= Math.max(1, o.fare * 0.03)) say(run.wallet ? `${fmt(run.wallet)}토큰 남았습니다. 저도 같이 셌습니다.` : '한 푼도 안 남았습니다. 딱 맞추셨군요.'); else say('arrive');
   await Board.flipTo(words(name)); await wait(950); refresh(true); if (!got.length && !(run.offer.some(id => COMP[id] && COMP[id].evil) && hint('evil')) && !hint('comp') && run.stamps >= callCost(run)) hint('call');
 }
@@ -527,13 +644,13 @@ const ACTS = {
     if (s && (s.sec > 1 || s.round || s.phase === 'flip') && !b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `정말 새로 타기<small>한 번 더 누르면 ${s.sec}구간까지 온 판을 지웁니다</small>`; return fit(); }
     begin($('#inDest').value, (sheet.querySelector('[name=diff]:checked') || {}).value || 'normal');
   },
-  resume() { if (!store.run) return; run = store.run; Scene.route = run.route; restore(); refresh(true); say('다시 앉으셨군요. 이어서 가겠습니다.'); },
+  resume() { if (!store.run) return; run = store.run; restore(); refresh(true); say('다시 앉으셨군요. 이어서 가겠습니다.'); },
   go() {
     if (phase() !== 'cart') return; startRound(run); holdSel = -1; Board.mark = null; Board.set(run.rd.board || Array(CELLS).fill('')); meter(0, '이번 넘기기'); $('#log').textContent = ''; Snd.paper(); refresh(true); save();
     if (run.rd.ice >= 0) log(`${run.rd.ice + 1}열이 얼어붙습니다. 2·3번째 넘기기에서 움직이지 않습니다.`, `${run.rd.ice + 1}열이 2·3번째에 얼어붙습니다.`); else if (buffText()) log(`간식 효과: ${buffText()}`, `간식 효과 ${buffText().split(', ').length}가지가 붙었습니다.`);
     if (!hint('flip') && roundsLeft(run) === 1 && run.wallet < fareFor(run)) say('tight');
   },
-  flip() { if (phase() !== 'flip' || (!busy && performance.now() - flipEnd < REST && risky())) return; act(flipOnce); },
+  flip(pulled) { if (phase() !== 'flip' || (!busy && performance.now() - flipEnd < REST && risky())) return; if (pulled !== true && !Lever.grab) { Lever.pull(); if (!busy) { Snd.clunk(0.55); buzz(14); } } act(flipOnce); },
   press() { // 호출 버튼: 충전된 버튼 수하물이 한꺼번에 작동한다
     if (phase() !== 'flip' || busy) return; const x = ready(run).map(y => [y.id, descOf(y).replace('버튼: ', '')]), out = pressButton(run); if (!out) return Snd.deny();
     Snd.press(); save(); drawRack(); drawPlay(); drawFare(); drawTables(); x.forEach(([id]) => ping(id)); const what = n => x.slice(0, n).map(y => y[1]).join('. ') + (x.length > n ? ` 외 ${x.length - n}개` : ''), who = `<b>${names(out)}</b>`;
@@ -577,16 +694,22 @@ const ACTS = {
       gone.length ? `${names(gone)}${josa(names(gone), '이', '가')} 사라졌습니다.` : '', got.length ? `${names(got)}${josa(names(got), '을', '를')} 받았습니다.` : '',
       ...run.shelf.map(x => { const o = old(x); return !o ? '' : x.va !== o.va ? `${nameOf(x.id)}에 ${VARS[x.va].n} 변종이 붙었습니다. ${VARS[x.va].s || VARS[x.va].d}.` : x.lv > o.lv ? `${nameOf(x.id)}${josa(nameOf(x.id), '이', '가')} ${'★'.repeat(x.lv)}이 되었습니다.` : ''; }),
       id === 'gambler' ? `지갑이 ${fmt(had[0])}에서 ${fmt(run.wallet)}토큰이 되었습니다.` : id === 'tout' ? `스탬프가 ${had[1]}개에서 ${run.stamps}개가 되었습니다.` : ''].filter(Boolean).join(' ');
-    if (t) say(t); else if (phase() === 'route') hint('route');
+    if (t) say(t); else if (phase() === 'route') { if (!(run.sec > 8 && hint('zone'))) hint('route'); }
   },
-  route(id) { takeRoute(run, id); Scene.route = id; Scene.leave(); Snd.paper(); refresh(true); save(); if (run.sec === darkFrom(run)) say(LINES.dark[Math.floor(Math.random() * LINES.dark.length)], true); else if (!cartHint()) say('depart'); },
-  loop() { Scene.route = 'main'; continueLoop(run); refresh(true); save(); say(`한 바퀴 더 도시는군요. 순환선에서는 운임이 역마다 ${CONFIG.endlessGrowth}배가 되고, 이자는 운임의 ${pct(CONFIG.loopInterestCap)}까지만 드립니다.`, true); },
+  route(id) {
+    takeRoute(run, id); const p = placeOf(run.sec), dark = run.sec === darkFrom(run); Snd.paper(); if (p) { if (p.zone) store.log.met['z_' + p.zone.id] = 1; if (p.back) store.log.met.z_back = 1; } save();
+    const seat = () => { refresh(true); if (dark) say('dark', true); else if (p) say(p.back ? (p.z === 6 ? MIRROR.say : anyOf(SPACE_LINES.back)) : p.uni > 1 ? 'depart' : p.zone.say); else if (!cartHint()) say('depart'); };
+    Scene.go(sceneOf()); Scene.leave(); if (!p || calm()) return seat(); drawTrip();
+    const text = [zoneRule(run.sec), run.route === 'main' ? '' : `${routeName(ROUTE[id], run.sec)}: ${ROUTE[id].s}`].filter(Boolean).join('<br>'), late = { rise: 4300, flip: 1300 }[Scene.old && Scene.kind] || 500;
+    act(async () => { await vista(`${run.sec}구간`, placeName(run.sec), text, 2900, late); seat(); });
+  },
+  loop() { const e = ENDS(run.sec); continueLoop(run); refresh(true); save(); say(e.say, true); },
   again() { begin(run.dest === '집' && !store.dest ? '' : run.dest, run.diff, run.pass); },
-  home() { if (run && run.phase === 'end') store.run = null; run = null; Scene.leave(); Scene.route = 'main'; titleBoard(); refresh(); save(); scrollTo(0, 0); },
+  home() { if (run && run.phase === 'end') store.run = null; run = null; Scene.leave(); Scene.go(sceneOf()); titleBoard(); refresh(); save(); scrollTo(0, 0); },
   slot(i) { openSlot(+i); }, journal: k => openJournal(k),
   riders() { const t = passOf(run); openDialog(t.id === 'none' ? '합승객' : '승차권과 합승객', `<ul class="who">${t.id === 'none' ? '' : `<li class="tk">${svg(PASS_ART[t.id])}<span><b>${t.n}</b>${t.d}</span></li>`}${Object.entries(run.comps).map(([k, n]) => `<li>${svg(COMP_ART[k])}<span><b>${COMP[k].n}${n > 1 ? ` ${n}명` : ''}</b>${COMP[k].d}</span></li>`).join('')}</ul>`); },
   sets() { const s = calc(run); openDialog('세트 효과', `<p>같은 묶음 수하물을 ${s.need}개 올리면 켜지고, ${s.bigNeed}개를 올리면 더 커집니다.</p>${Object.entries(TAGS).map(([k, t]) => `<div><h3>${t.n} <small class="n">${s.tags[k]}개</small></h3><ul class="lv two">${[[s.need, t.set, 1], [s.bigNeed, t.big, 2]].map(([n, d, l]) => `<li class="${s.sets[k] === l ? 'on' : ''}"><span>${n}개</span><span>${d}</span></li>`).join('')}</ul></div>`).join('')}`); },
-  peek(id) { openDialog(id === 'tSym' ? '그림표' : '모양표', `${ROUTE[run.route].id === 'main' ? '' : `<p><b>${ROUTE[run.route].n}</b> ${ROUTE[run.route].d}</p>`}<div class="dlgplate"><div class="plate">${$('#' + id).innerHTML}</div></div>`); },
+  peek(id) { openDialog(id === 'tSym' ? '그림표' : '모양표', `${placeOf(run.sec) && !between() ? `<p><b>${placeName(run.sec)}</b> ${zoneRule(run.sec)}</p>` : ''}${run.route === 'main' || between() ? '' : `<p><b>${routeName(ROUTE[run.route], run.sec)}</b> ${ROUTE[run.route].d}</p>`}<div class="dlgplate"><div class="plate">${$('#' + id).innerHTML}</div></div>`); },
   sell(i, b) {
     const it = run.shelf[+i]; if (!it) return; if ((it.lv > 1 || it.va) && !b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `정말 팔기<small>스탬프 +${sellPrice(it)}</small>`; return; } // 애써 키운 것은 한 번 더 확인한다
     const m = it.id === 'scale' ? 0 : calc(run).scale, p = sell(run, +i); dlg.close(); Snd.paper(); refresh(); save(); if (m) pingAt(run.shelf.findIndex(x => x.id === 'scale')); say(`${ITEM[it.id].n} 값으로 스탬프 ${p}개를 받았습니다.${m ? ` 고물 저울 덕분에 전체 배수가 ${r2(m)} 올랐습니다.` : ''}`);
@@ -597,8 +720,8 @@ const ACTS = {
   rules: () => openTests(), sim: () => openSim()
 };
 function restore() { // 저장된 판을 다시 열 때 표시판과 창밖을 맞춘다
-  Board.mark = null; holdSel = -1; const rd = run.rd;
-  if (run.phase === 'arrive' || run.phase === 'route' || run.phase === 'end') { const n = stationName(run.phase === 'route' ? run.sec - 1 : run.sec); Board.set(run.phase === 'end' ? arrivalBoard(n) : words(n)); if (run.phase === 'end') Scene.route = 'dawn'; Scene.arrive(withYeok(n), performance.now() - 5000); } else { Board.set(rd && rd.board ? rd.board : Array(CELLS).fill(''), rd && rd.mods); Scene.sign = null; }
+  Board.mark = null; holdSel = -1; const rd = run.rd; Scene.go(sceneOf(), true);
+  if (run.phase === 'arrive' || run.phase === 'route' || run.phase === 'end') { const n = stationName(run.phase === 'route' ? run.sec - 1 : run.sec); Board.set(run.phase === 'end' ? arrivalBoard(n) : words(n)); Scene.arrive(withYeok(n), performance.now() - 5000); } else { Board.set(rd && rd.board ? rd.board : Array(CELLS).fill(''), rd && rd.mods); Scene.sign = null; }
   if (run.phase === 'flip' && (rd.black || rd.left <= 0)) endRound(run); // 마지막 넘기기 도중에 닫혔던 판
   if (run.phase === 'flip') { meter(rd.last || 0, '이번 넘기기'); $('#log').textContent = ''; }
 }
@@ -624,7 +747,7 @@ function openSlot(i) {
 }
 function rulesHTML() { // 숫자는 CONFIG에서 가져오므로 규칙을 고치면 설명도 따라 바뀐다
   const C = CONFIG, part = (t, a) => `<h3>${t}</h3><ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
-  return glue(`<div class="rules">${part('한 판', [`한 구간은 ${C.rounds}라운드입니다. 그 안에 운임을 모으면 다음 역으로 갑니다. 여덟 번째 역이 종점입니다.`, `라운드마다 간식 카트가 먼저 오고, 그다음 표시판을 ${C.flips}번 넘깁니다.`, `운임이 일찍 모이면 바로 출발할 수 있습니다. 건너뛴 라운드마다 스탬프 ${C.stampPerSkippedRound}개를 받습니다.`, `역에 도착할 때마다 도장 값으로 스탬프 ${C.stampPerStation}개를 받습니다.`])}
+  return glue(`<div class="rules">${part('한 판', [`한 구간은 ${C.rounds}라운드입니다. 그 안에 운임을 모으면 다음 역으로 갑니다. 여덟 번째 역이 종점입니다.`, `라운드마다 간식 카트가 먼저 오고, 그다음 레버를 당겨 표시판을 ${C.flips}번 넘깁니다.`, `운임이 일찍 모이면 바로 출발할 수 있습니다. 건너뛴 라운드마다 스탬프 ${C.stampPerSkippedRound}개를 받습니다.`, `역에 도착할 때마다 도장 값으로 스탬프 ${C.stampPerStation}개를 받습니다.`])}
   ${part('점수', ['같은 그림이 가로, 세로, 대각선으로 3칸 이상 이어지거나 2×2로 모이면 점수가 납니다.', '점수는 그림값 × 모양 배수입니다. 한 번에 여러 모양이 나오면 모두 더한 뒤 전체 배수를 곱합니다.', `다섯 칸짜리 지그재그는 ×${C.zig}, 십자는 ×${C.cross}, 스무 칸이 모두 같은 만석은 ×${C.full}입니다.`, `행운 1마다 칸 하나가 이웃 칸의 그림을 따라 해서 그림이 더 잘 이어집니다. 꽝이 ${C.pityFrom}번 이어지면 행운이 저절로 붙습니다.`])}
   ${part('손과 지갑', [`넘겨서 얻은 토큰은 손에 있다가 라운드가 끝나면 지갑으로 들어갑니다. 그때 지갑의 ${pct(C.interest)}를 이자로 받습니다. 운임 막대 끝의 옅은 빗금이 지금 멈추면 붙을 이자입니다.`, `그만 넘기기를 누르면 라운드를 일찍 끝냅니다. 남은 넘기기 ${C.leftoverPerStamp}번마다 스탬프 1개를 받습니다(라운드당 ${C.leftoverMax}개까지).`])}
   ${part('터널과 정전', [`터널은 ${C.darkFrom}구간부터 나오고 갈수록 잦아집니다. 노선도에 검은 선으로 표시된 구간입니다. 그 앞은 짐을 갖추는 구간입니다.`, `터널이 나온 칸만큼 어둠이 쌓입니다. ${C.darkLimit}칸이 차면 정전되어 손에 든 토큰을 잃고 라운드가 끝납니다. 위험해 보이면 그만 넘기세요.`])}
@@ -635,7 +758,7 @@ function rulesHTML() { // 숫자는 CONFIG에서 가져오므로 규칙을 고�
   ${part('변종', [`${C.varFrom}구간부터 카트에 변종이 가끔 섞여 나옵니다. 같은 수하물에 효과가 하나 더 붙은 것입니다.`, ...Object.keys(VARS).map(k => vaTag(k) + VARS[k].d)])}
   ${part('한 번 더 울림과 특수 칸', [`모양이 한 번 더 울리면 그 점수를 한 번 더 받습니다. 한 번에 ${C.manyRings}번 이상 울려야 힘을 내는 수하물도 있습니다.`, ...[GOLD, STAMP, ECHO, SPARK].map(k => `<b>${CELL[k].n}</b> ${CELL[k].d}`), `특수 칸은 점수가 난 모양에 들어 있을 때만 효과가 있습니다. 도장 칸은 라운드당 ${C.stampCellCap}개, 전지 칸은 ${C.sparkCellCap}개까지입니다.`, `넘기기를 아무리 늘려도 한 라운드에 ${C.flipCap}번까지만 넘길 수 있습니다.`])}
   ${part('합승객', ['역마다 손님을 한 명 태울 수 있습니다. 효과는 이번 판 내내, 노선의 규칙은 그 구간에만 적용됩니다.', `마음에 드는 손님이 없으면 스탬프를 내고 다른 손님을 부를 수 있습니다. 뒤쪽 역으로 갈수록, 한 역에서 여러 번 부를수록 비싸집니다. 아무도 태우지 않고 혼자 앉으면 스탬프 ${C.stampAlone}개를 받습니다.`, '정전을 겪으면 다음 역에는 위험한 손님만 찾아옵니다. 받을 것도 크고 잃을 것도 큽니다. 다른 손님을 부르면 보통 손님이 옵니다.'])}
-  ${part('종점 다음', [`순환선을 계속 탈 수 있습니다. 운임이 역마다 ${C.endlessGrowth}배가 되고, 이자는 라운드마다 운임의 ${pct(C.loopInterestCap)}까지만 붙습니다.`])}
+  ${part('종점 다음', [`종점에서 내리지 않고 우주선으로 갈아탈 수 있습니다. 구름 위에서 지구 궤도, 달, 화성, 목성, 토성, 성운을 지나 우주 끝까지 갑니다. 운임은 역마다 ${C.spaceGrowth}배가 되고, 이자는 라운드마다 운임의 ${pct(C.loopInterestCap)}까지만 붙습니다.`, `구역마다 규칙이 하나씩 있습니다. ${ZONES.map(z => `<b>${z.n}</b> ${z.s}`).join(', ')}.`, `우주 끝을 지나면 거울 우주를 거꾸로 돌아옵니다. 이때부터 운임은 역마다 ${C.mirrorGrowth}배입니다. ${MIRROR.d}.`, '우주에서만 만나는 손님도 있습니다.'])}
   ${part('승차권', ['조건을 채우면 분실물 보관소에서 승차권을 줍습니다. 처음 화면에서 한 장을 고르면 그 판의 규칙이 바뀝니다. 고르지 않아도 됩니다.'])}
   ${part('빠르게 하기', ['표시판이 도는 동안 넘기기 버튼이나 표시판을 누르면 바로 결과가 나옵니다. 설정에서 속도를 4배까지 올릴 수 있습니다.', '키보드: 스페이스 넘기기, 1~5 열 붙잡기, S 그만 넘기기, E 호출 버튼, 1~4 수하물·간식·손님·노선 고르기, R 카트나 손님 다시 부르기, Esc 설정'])}</div>`);
 }
@@ -644,7 +767,7 @@ function openSettings() {
   openDialog('설정', `<label class="rg" for="vSfx">효과음<input type="range" id="vSfx" min="0" max="100" value="${s.sfx * 100}"></label><label class="rg" for="vBgm">배경음<input type="range" id="vBgm" min="0" max="100" value="${s.bgm * 100}"></label>
   <label class="ck" for="cMute"><input type="checkbox" id="cMute" ${s.mute ? 'checked' : ''}>음소거</label>
   <div><h3>연출 속도</h3><div class="seg" style="margin-top:6px">${[1, 2, 4].map(v => `<label><input type="radio" name="spd" id="spd${v}" value="${v}" ${s.speed === v ? 'checked' : ''}>${v}배</label>`).join('')}</div></div>
-  <div><label class="ck" for="cShake"><input type="checkbox" id="cShake" ${s.shake ? 'checked' : ''}>큰 점수에서 화면 흔들기</label><label class="ck" for="cCalm"><input type="checkbox" id="cCalm" ${calm() ? 'checked' : ''}>움직임 줄이기</label></div>
+  <div><label class="ck" for="cShake"><input type="checkbox" id="cShake" ${s.shake ? 'checked' : ''}>큰 점수에서 화면 흔들기</label>${navigator.vibrate || SWITCH ? `<label class="ck" for="cBuzz"><input type="checkbox" id="cBuzz" ${s.buzz !== false ? 'checked' : ''}>레버를 당길 때 진동</label>` : ''}<label class="ck" for="cLeft"><input type="checkbox" id="cLeft" ${s.lefty ? 'checked' : ''}>레버를 왼쪽에 두기 (왼손잡이)</label><label class="ck" for="cCalm"><input type="checkbox" id="cCalm" ${calm() ? 'checked' : ''}>움직임 줄이기</label></div>
   <details><summary>게임 방법</summary>${rulesHTML()}</details>
   <details><summary>기록 옮기기</summary><div class="db" style="padding:6px 0 0"><p class="lead">기록은 여는 곳마다 따로 저장됩니다. 코드를 복사해 다른 기기의 이 칸에 붙여 넣으면 하던 판과 운행 일지가 그대로 옮겨집니다.</p><button class="btn alt" type="button" data-act="copySave">내 기록 복사하기</button><label for="inSave">받은 코드</label><textarea id="inSave" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="MUIM1로 시작하는 코드"></textarea><button class="btn alt" type="button" data-act="loadSave">이 코드로 바꾸기</button><p id="saveMsg" role="status"></p></div></details>
   <details><summary>씨앗값과 점검 도구</summary><div class="db" style="padding:10px 0 0">${run ? `<div class="seedbox"><span>이번 판 씨앗값 <b class="n">${esc(run.seed)}</b></span><button class="btn alt" type="button" data-act="copySeed">복사</button></div>` : ''}<div class="seedbox"><label for="inSeed">다음 판 씨앗값</label><input type="text" id="inSeed" maxlength="20" autocomplete="off" placeholder="비우면 무작위" value="${esc(store.nextSeed)}"></div><div class="row"><button class="btn alt" type="button" data-act="rules">규칙 검사</button><button class="btn alt" type="button" data-act="sim">자동 플레이</button></div></div></details>
@@ -653,26 +776,27 @@ function openSettings() {
 dlg.addEventListener('input', e => {
   const t = e.target, s = store.set;
   if (t.id === 'vSfx') { s.sfx = t.value / 100; Snd.apply(); Snd.click(); } else if (t.id === 'vBgm') { s.bgm = t.value / 100; Snd.apply(); }
-  else if (t.id === 'cMute') { s.mute = t.checked; Snd.apply(); } else if (t.id === 'cShake') s.shake = t.checked; else if (t.id === 'cCalm') s.calm = t.checked;
+  else if (t.id === 'cMute') { s.mute = t.checked; Snd.apply(); } else if (t.id === 'cShake') s.shake = t.checked; else if (t.id === 'cBuzz') { s.buzz = t.checked; buzz(26); } else if (t.id === 'cLeft') { s.lefty = t.checked; fit(); } else if (t.id === 'cCalm') s.calm = t.checked;
   else if (t.name === 'spd') s.speed = +t.value; else if (t.id === 'inSeed') store.nextSeed = t.value.trim();
   save();
 });
-const PAGES = { ...Object.fromEntries(Object.entries(TAGS).map(([k, t]) => [k, [t.n, ITEMS.filter(i => i.t === k), ITEM_ART]])), snack: ['간식', SNACKS, SNACK_ART], comp: ['합승객', COMPS, COMP_ART] }; let page = 'food';
+const PAGES = { ...Object.fromEntries(Object.entries(TAGS).map(([k, t]) => [k, [t.n, ITEMS.filter(i => i.t === k), ITEM_ART]])), snack: ['간식', SNACKS, SNACK_ART], comp: ['합승객', COMPS, COMP_ART], space: ['우주', SPOTS] }; let page = 'food';
+function paintSpots() { for (const c of dlg.querySelectorAll('canvas[data-spot]')) { const z = SPOT[c.dataset.spot], w = c.clientWidth || 90, h = c.clientHeight || 64, d = Math.min(2, devicePixelRatio || 1), g = c.getContext('2d'); c.width = w * d; c.height = h * d; g.scale(d, d); if (z.back) { g.translate(w, 0); g.scale(-1, 1); } c.style.filter = dyeOf(z); paintSpace(g, w, h, z.zone, 'main', 700, 0.8, 3000); } }
 function openJournal(k) {
   const l = store.log; if (PAGES[k]) page = k; const [name, list, art] = PAGES[page];
-  const met = a => `${a.filter(x => l.met[x.id]).length}/${a.length}`, have = PASSES.filter(p => l.pass[p.id]).length, all = Object.values(PAGES).flatMap(p => p[1]);
-  openDialog('운행 일지', `<div class="scroll"><table><tbody><tr><td>탄 횟수</td><td class="n">${l.runs}번</td></tr><tr><td>가장 멀리 간 역</td><td class="n">${l.far}번째</td></tr><tr><td>종점 도착</td><td class="n">${l.clears}번</td></tr><tr><td>최고 한 방</td><td class="n">${fmt(l.hit)}</td></tr><tr><td>주운 승차권</td><td class="n">${have}/${PASSES.length - 1}장</td></tr><tr><td>만난 수하물, 간식, 손님</td><td class="n">${met(all)}</td></tr></tbody></table></div>
+  const met = a => `${a.filter(x => l.met[x.id]).length}/${a.length}`, have = PASSES.filter(p => l.pass[p.id]).length, all = Object.entries(PAGES).flatMap(([id, p]) => id === 'space' ? [] : p[1]);
+  openDialog('운행 일지', `<div class="scroll"><table><tbody><tr><td>탄 횟수</td><td class="n">${l.runs}번</td></tr><tr><td>가장 멀리 간 역</td><td class="n">${l.far}번째</td></tr><tr><td>종점 도착</td><td class="n">${l.clears}번</td></tr>${l.edge ? `<tr><td>우주 끝 도착</td><td class="n">${l.edge}번</td></tr>` : ''}<tr><td>최고 한 방</td><td class="n">${fmt(l.hit)}</td></tr><tr><td>주운 승차권</td><td class="n">${have}/${PASSES.length - 1}장</td></tr><tr><td>만난 수하물, 간식, 손님</td><td class="n">${met(all)}</td></tr></tbody></table></div>
   <div class="tabs" role="group" aria-label="도감 나누어 보기">${Object.entries(PAGES).map(([id, p]) => `<button type="button" data-act="journal:${id}" aria-pressed="${id === page}">${p[0]}<small class="n">${met(p[1])}</small></button>`).join('')}</div>
-  <p class="lead">만난 것을 누르면 효과를 볼 수 있습니다.</p>
-  <ul class="jr" aria-label="${name}">${list.map(x => l.met[x.id] ? `<li><button type="button" data-act="item:${x.id}"><span class="pic ${page === 'comp' ? 'p' : ''}">${svg(art[x.id])}</span>${x.n}</button></li>` : '<li><span class="pic">?</span>아직 못 만남</li>').join('')}</ul>`);
+  <p class="lead">${page === 'space' ? '종점에서 우주선으로 갈아타면 갈 수 있습니다. 가 본 곳을 누르면 규칙을 볼 수 있습니다.' : '만난 것을 누르면 효과를 볼 수 있습니다.'}</p>
+  <ul class="jr" aria-label="${name}">${list.map(x => l.met[x.id] ? `<li><button type="button" data-act="item:${x.id}">${art ? `<span class="pic ${page === 'comp' ? 'p' : ''}">${svg(art[x.id])}</span>` : `<canvas data-spot="${x.id}" aria-hidden="true"></canvas>`}${x.n}</button></li>` : `<li><span class="pic">?</span>${art ? '아직 못 만남' : '아직 못 가 봄'}</li>`).join('')}</ul>`); paintSpots();
 }
 function openCodex(id) { // 일지에서 고른 수하물, 간식, 손님의 설명
-  const d = ITEM[id], c = COMP[id], q = SNACK[id], back = '<button class="btn alt" type="button" data-act="journal">일지로 돌아가기</button>'; if (!d && !c && !q) return;
+  const d = ITEM[id], c = COMP[id], q = SNACK[id], z = SPOT[id], back = '<button class="btn alt" type="button" data-act="journal">일지로 돌아가기</button>'; if (z) { openDialog(z.n, `<canvas class="view" data-spot="${id}" aria-hidden="true"></canvas><p>${z.d}.</p>${z.st ? `<p class="lead">${withYeok(z.st)}까지 가는 구간입니다.</p>` : '<p class="lead">우주 끝을 지나면 이어지는 돌아오는 길입니다.</p>'}${back}`); return paintSpots(); } if (!d && !c && !q) return;
   const all = [...ITEMS, ...COMPS, ...ROUTES].filter(x => isMate(id, x.id)), met = all.filter(x => ROUTE[x.id] || store.log.met[x.id]), more = all.length - met.length; // 아직 못 본 짝은 이름을 가린다
   const pairs = all.length ? `<p class="lead">잘 맞는 짝: ${[...met.slice(0, 12).map(x => x.n), ...(met.length > 12 ? [`그 밖에 ${met.length - 12}개`] : []), ...(more ? [`아직 못 본 것 ${more}개`] : [])].join(', ')}</p>` : '';
   if (q) openDialog(q.n, `<div class="big"><span class="pic">${svg(SNACK_ART[id])}</span><div><p>바로 먹는 간식, 스탬프 ${q.p}</p><p>${q.d}</p><p>지금까지 ${store.log.items[id] || 0}번 샀습니다.</p></div></div>${back}`);
   else if (d) openDialog(d.n, `<div class="big"><span class="pic">${svg(ITEM_ART[id])}</span><div><p>${TAGS[d.t].n} (${RARITY[d.r]}), 스탬프 ${d.p}</p><p>${TAGS[d.t].n} ${CONFIG.setNeed}개를 모으면 ${TAGS[d.t].set}</p><p>지금까지 ${store.log.items[id] || 0}번 샀습니다.</p></div></div>${lvList(id, 0) || `<p>${d.d(d.v[0])}</p>`}${cellNote(d)}${pairs}${back}`);
-  else openDialog(c.n, `<ul class="who"><li>${svg(COMP_ART[id])}<span>${c.d}<br>“${c.q}”<br>지금까지 ${store.log.comps[id] || 0}번 함께 탔습니다.</span></li></ul>${c.evil ? '<p class="lead">정전을 겪고 온 역에서 만날 수 있습니다.</p>' : ''}${pairs}${back}`);
+  else openDialog(c.n, `<ul class="who"><li>${svg(COMP_ART[id])}<span>${c.d}<br>“${c.q}”<br>지금까지 ${store.log.comps[id] || 0}번 함께 탔습니다.</span></li></ul>${c.space ? '<p class="lead">종점 뒤 우주에서만 만날 수 있습니다.</p>' : c.evil ? '<p class="lead">정전을 겪고 온 역에서 만날 수 있습니다.</p>' : ''}${pairs}${back}`);
 }
 function openPasses() {
   const l = store.log;
@@ -716,8 +840,8 @@ async function readCode(text) { // 앞뒤에 다른 글이 붙어 있거나 줄�
   const m = /MUIM1\.([pz])([\w-]+)\.([0-9a-z]+)/.exec(String(text).replace(/\s+/g, '')); if (!m || hashText(m[1] + m[2]) !== m[3]) return null;
   try {
     let u = unb64(m[2]); if (m[1] === 'z') u = await through(u, DecompressionStream, 'deflate-raw'); const o = JSON.parse(new TextDecoder().decode(u)), c = clean(o), l = c.log || {}, n = x => Number.isFinite(x) && x > 0 ? x : 0, map = (x, ok) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => ok(k) && n(v)));
-    const known = k => ITEM[k] || COMP[k] || SNACK[k];
-    return { log: { items: map(l.items, k => ITEM[k] || SNACK[k]), comps: map(l.comps, k => COMP[k]), met: map(l.met, known), pass: map(l.pass, k => PASS[k]), runs: n(l.runs), clears: n(l.clears), far: n(l.far), hit: n(l.hit) }, seen: map(c.seen, k => HINTS[k]), dest: [...String(c.dest || '')].slice(0, 8).join(''), diff: CONFIG.difficulty[c.diff] ? c.diff : 'normal', pass: PASS[c.pass] ? c.pass : 'none', run: okRun(c.run) ? c.run : null };
+    const known = k => ITEM[k] || COMP[k] || SNACK[k] || SPOT[k];
+    return { log: { items: map(l.items, k => ITEM[k] || SNACK[k]), comps: map(l.comps, k => COMP[k]), met: map(l.met, known), pass: map(l.pass, k => PASS[k]), runs: n(l.runs), clears: n(l.clears), edge: n(l.edge), far: n(l.far), hit: n(l.hit) }, seen: map(c.seen, k => HINTS[k]), dest: [...String(c.dest || '')].slice(0, 8).join(''), diff: CONFIG.difficulty[c.diff] ? c.diff : 'normal', pass: PASS[c.pass] ? c.pass : 'none', run: okRun(c.run) ? c.run : null };
   } catch { return null; }
 }
 const tell = t => { const e = $('#saveMsg'); if (e) e.textContent = t; };
@@ -728,7 +852,7 @@ async function copySave(b) {
 async function loadSave(b) {
   const box = $('#inSave'), o = await readCode(box.value); if (!o) { delete b.dataset.sure; b.textContent = '이 코드로 바꾸기'; return tell(box.value.trim() ? '읽을 수 없는 코드입니다. 처음부터 끝까지 빠짐없이 복사했는지 확인해 주세요.' : '먼저 코드를 붙여 넣으세요.'); }
   const sign = box.value.trim(); if (b.dataset.sure !== sign) { b.dataset.sure = sign; b.textContent = '지금 기록을 지우고 바꾸기'; return tell(`받은 기록: 탄 횟수 ${o.log.runs}번, 가장 멀리 ${o.log.far}번째 역${o.run ? `, 이어 탈 판 ${o.run.sec}구간` : ''}. 바꾸면 이 기기의 기록은 사라집니다.`); }
-  if (busy) return; Object.assign(store, { log: o.log, seen: o.seen, dest: o.dest, diff: o.diff, pass: o.pass, run: o.run }); merge({}); run = null; dlg.close(); Scene.sign = null; Scene.route = 'main'; titleBoard(); refresh(); save(); scrollTo(0, 0); say('기록을 옮겨 왔습니다. 이어서 타시면 됩니다.');
+  if (busy) return; Object.assign(store, { log: o.log, seen: o.seen, dest: o.dest, diff: o.diff, pass: o.pass, run: o.run }); merge({}); run = null; dlg.close(); Scene.sign = null; Scene.go(sceneOf(), true); titleBoard(); refresh(); save(); scrollTo(0, 0); say('기록을 옮겨 왔습니다. 이어서 타시면 됩니다.');
 }
 function openTests() {
   const t = TESTS.map(runTest), st = STAT_TESTS.map(([k, h, dh, a, da]) => { const r = statTest(k, 100000); return { k, r, h, dh, a, da, ok: Math.abs(r.hit - h) <= dh && Math.abs(r.avg - a) <= da }; }), all = t.every(x => x.ok) && st.every(x => x.ok), m = ok => `<td class="${ok ? 'ok' : 'no'}">${ok ? '통과' : '실패'}</td>`;
@@ -748,7 +872,7 @@ async function openSim() {
 
 /* ----- 입력 ----- */
 let downAt = { x: -1, y: -1 }; document.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; }, { passive: true, capture: true }); // 안에서 끌다가 밖에서 놓은 것은 닫기가 아니다
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (e.target === dlg) { const q = dlg.getBoundingClientRect(), out = p => p.x < q.left || p.x > q.right || p.y < q.top || p.y > q.bottom; if (out({ x: e.clientX, y: e.clientY }) && out(downAt)) dlg.close(); return; } if (!b || b.disabled) { if (busy && e.target.closest('#rig')) hurry(); return; } if (b.dataset.drag) { delete b.dataset.drag; return; } if (sheet.contains(b) && tooSoon()) return; const [a, x] = b.dataset.act.split(/:(.*)/s); if (busy && !['set', 'closeDlg', 'slot', 'peek', 'sets', 'riders', 'copySeed'].includes(a)) return hurry(); ACTS[a](x, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (e.target === dlg) { const q = dlg.getBoundingClientRect(), out = p => p.x < q.left || p.x > q.right || p.y < q.top || p.y > q.bottom; if (out({ x: e.clientX, y: e.clientY }) && out(downAt)) dlg.close(); return; } if (!b || b.disabled) { if (busy && !dlg.open && (app.dataset.mode === 'ride' || (e.target.closest('#rig') && !e.target.closest('#lever') && performance.now() - Lever.upAt > 80))) hurry(); return; } if (b.dataset.drag) { delete b.dataset.drag; return; } if (sheet.contains(b) && tooSoon()) return; const [a, x] = b.dataset.act.split(/:(.*)/s); if (busy && !['set', 'closeDlg', 'slot', 'peek', 'sets', 'riders', 'copySeed'].includes(a)) return hurry(); ACTS[a](x, b); });
 sheet.addEventListener('input', e => { if (e.target.id === 'inDest') store.dest = e.target.value; if (e.target.name === 'diff') store.diff = e.target.value; });
 Board.el.addEventListener('pointerup', e => { if (phase() !== 'flip') return; if (busy) return hurry(); const r = Board.el.getBoundingClientRect(); ACTS.hold(clamp(Math.floor((e.clientX - r.left) / (r.width / 5)), 0, 4)); });
 for (const t of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(t, () => Snd.init(), { passive: true, capture: true });
@@ -787,7 +911,7 @@ setInterval(() => { if (run || document.hidden || calm() || dlg.open || Board.an
 function boot(d) {
   $('#bSet').innerHTML = svg(ICON.gear); $('#cap').innerHTML = svg(CONDUCTOR);
   if (d && d.keep) merge(d.keep); if (d && d.dest != null) { store.dest = d.dest; store.diff = d.diff || 'normal'; }
-  if (d && d.run && d.run.v === 1) { run = upgrade(d.run); Scene.route = run.route; restore(); } else titleBoard();
+  if (d && d.run && d.run.v === 1) { run = upgrade(d.run); restore(); } else titleBoard();
   refresh(); requestAnimationFrame(t => Scene.frame(t));
   const q = location.search + location.hash; if (/[?&#]test/.test(q)) openTests(); else if (/[?&#]sim/.test(q)) openSim();
 }

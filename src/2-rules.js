@@ -5,14 +5,14 @@ const CONFIG = {
   rows: 4, cols: 5,
   startStamps: 5, slots: 7, maxSlots: 10,
   flips: 7, minFlips: 3, rounds: 3, holds: 2, darkLimit: 5,
-  interest: 0.10, loopInterestCap: 0.3, // 순환선(9구간부터)의 이자는 라운드마다 운임의 30%까지. 없으면 이자만으로 끝없이 버틴다.
+  interest: 0.10, loopInterestCap: 0.3, // 종점 뒤(9구간부터)의 이자는 라운드마다 운임의 30%까지. 없으면 이자만으로 끝없이 버틴다.
   stampPerRound: 1, stampPerStation: 2, leftoverPerStamp: 2, leftoverMax: 5, stampPerSkippedRound: 3, stampAlone: 2,
   rerollCost: 1, rerollStep: 3, callStep: 2, // 카트는 한 번에 3번 넘게 부르면, 손님은 뒤쪽 역으로 갈수록 비싸진다
-  darkFrom: 4, tunnelBase: 1, tunnelStep: 0.5, // 터널은 이 구간부터 나온다. 그 앞은 짐을 갖추는 구간
+  darkFrom: 4, tunnelBase: 1, tunnelStep: 0.5, tunnelSpace: 0.25, // 터널은 이 구간부터 나온다. 그 앞은 짐을 갖추는 구간. 종점 뒤로는 천천히 늘어난다
   cartSize: 3, cartFit: 1, cartOwn: 0.35, snack: true, varChance: 0.13, varFrom: 2, // 진열: 어울리는 것 한 자리, 가끔 가진 것(★) 한 자리, 나머지는 아무거나, 그리고 간식 한 자리
   line: { 3: 1, 4: 3, 5: 6 }, block: 2, zig: 4, cross: 5, full: 30, bigShapes: true,
   pityFrom: 3, pityLuck: 3, pityStep: 2,
-  fares: [30, 80, 200, 420, 900, 1950, 4200, 9200], endlessGrowth: 1.7,
+  fares: [30, 80, 200, 420, 900, 1950, 4200, 9200], spaceGrowth: 2, mirrorGrowth: 2.2, // 종점 뒤로 역마다 몇 배가 되는지: 우주로 나아갈 때, 우주 끝을 지난 뒤
   oldFares: [30, 80, 180, 340, 650, 1200, 2200, 4000], // 선반이 5칸이던 때 시작한 판은 그때의 운임으로 끝까지 간다
   difficulty: { easy: 0.8, normal: 1, hard: 1.25 },
   rarity: { c: 55, u: 32, r: 11, l: 2 },
@@ -222,19 +222,43 @@ const COMPS = [
   { id: 'junkman', evil: true, n: '고물 장수', d: '무작위 수하물 2개를 그냥 준다, 대신 스탬프를 모두 잃는다', q: '어디서 났는지는 묻지 말고.', risk: true, once: true, ok: run => usedSlots(run) <= run.slots - 2, on: run => { run.stamps = 0; const pool = ITEMS.filter(i => !owned(run, i.id) && inPlay(run, i, run.sec + 1)); for (let k = 0; k < 2 && usedSlots(run) < run.slots && pool.length; k++) place(run, pool.splice(rint(run, pool.length), 1)[0].id); } },
   { id: 'timeman', evil: true, n: '시간 장수', d: '라운드당 넘기기 +3, 대신 이번 판 내내 운임 +12%', q: '시간은 돈이라고들 하더군.', risk: true, f: (s, n) => { s.flips += 3 * n; } },
   { id: 'fogman', evil: true, n: '안개 장수', d: '귤과 달걀이 절반만 나온다, 대신 선반의 수하물 하나가 사라진다', q: '안 보이면 없는 거나 같지.', risk: true, ok: run => run.shelf.length > 0, on: run => { run.shelf.splice(rint(run, run.shelf.length), 1); }, f: (s, n) => { s.wm[TANG] *= 0.5 ** n; s.wm[EGG] *= 0.5 ** n; } },
-  { id: 'polisher', evil: true, n: '구두닦이', d: '선반의 수하물 하나가 ★★★이 된다, 대신 다음 구간의 라운드 -1', q: '반짝이게 해 줄게. 대신 좀 걸려.', risk: true, once: true, ok: run => run.shelf.some(x => x.lv < maxLv(x.id)), on: run => { const c = run.shelf.filter(x => x.lv < maxLv(x.id)), x = c[rint(run, c.length)]; x.lv = maxLv(x.id); fill(x); run.lessNext = 1; } }
+  { id: 'polisher', evil: true, n: '구두닦이', d: '선반의 수하물 하나가 ★★★이 된다, 대신 다음 구간의 라운드 -1', q: '반짝이게 해 줄게. 대신 좀 걸려.', risk: true, once: true, ok: run => run.shelf.some(x => x.lv < maxLv(x.id)), on: run => { const c = run.shelf.filter(x => x.lv < maxLv(x.id)), x = c[rint(run, c.length)]; x.lv = maxLv(x.id); fill(x); run.lessNext = 1; } },
+  // 종점 뒤, 우주로 나아가는 길에서만 만나는 손님
+  { id: 'rabbit', space: true, k: ['snack'], n: '달토끼', d: '간식을 먹을 때마다 이번 판 내내 전체 배수 +0.15', q: '떡은 하나만 집으세요. 두 개는 무거워요.' },
+  { id: 'astronaut', space: true, k: ['hold'], n: '길 잃은 우주 비행사', d: '라운드당 넘기기 +2, 붙잡기 +1', q: '교신이 끊긴 지 3년째입니다. 지금 몇 시입니까?', f: (s, n) => { s.flips += 2 * n; s.holds += n; } },
+  { id: 'starman', space: true, k: ['odds'], n: '별똥별 줍는 할아버지', d: '칸마다 4% 확률로 도장 칸(스탬프 +1)이 된다', q: '떨어진 별은 먼저 줍는 사람 거야.', f: (s, n) => { s.cell.stamp += 0.04 * n; } },
+  { id: 'alien', space: true, n: '외계인 관광객', d: '모든 그림의 그림값 +3', q: '이것이 지구의 귤입니까? 사진 한 장만요.', f: (s, n) => { for (let i = 0; i < 7; i++) s.v[i] += 3 * n; } },
+  { id: 'robot', space: true, n: '고장 난 로봇', d: '라운드의 마지막 넘기기 점수 ×3', q: '삐. 좌석을 찾을 수 없습니다. 서서 갑니다. 삐.', f: (s, n) => { s.last *= 1 + 2 * n; } },
+  { id: 'comet', space: true, n: '혜성 배달부', d: '역에 도착할 때마다 스탬프 +3', q: '76년에 한 번 들릅니다. 서명 부탁드려요.', f: (s, n) => { s.walnut += 3 * n; } },
+  { id: 'hole', evil: true, space: true, n: '검은 구멍', d: '전체 배수 +3, 대신 선반의 수하물 2개가 사라진다', q: '빨려 들어가는 건 금방이야.', risk: true, ok: run => run.shelf.length > 1, on: run => { for (let k = 0; k < 2; k++) run.shelf.splice(rint(run, run.shelf.length), 1); }, f: (s, n) => { s.bonus += 3 * n; } }
 ];
 const COMP = Object.fromEntries(COMPS.map(c => [c.id, c]));
 
 const ROUTES = [ // s는 노선도 옆에 적는 짧은 말
-  { id: 'main', n: '본선', s: '', d: '특별한 규칙이 없습니다', fare: 1, rounds: 3 },
-  { id: 'coast', sym: MOON, k: ['MOON:w'], n: '해안선', s: '초승달이 잦음', d: '초승달이 더 자주 나옵니다 (+7). 운임 +10%', fare: 1.1, rounds: 3 },
-  { id: 'mountain', dark: true, k: ['tunnel'], n: '산악선', s: '배수 +0.5, 터널이 잦음', d: '전체 배수 +0.5, 대신 터널이 더 자주 나옵니다 (+1.5)', fare: 1, rounds: 3 },
-  { id: 'express', n: '급행선', s: '라운드 2번', d: '라운드 2번, 운임 -40%, 도착하면 스탬프 +3', fare: 0.6, rounds: 2, stamps: 3 },
-  { id: 'snow', n: '설원선', s: '열 하나가 얼어붙음', d: '라운드마다 열 하나가 얼어 2·3번째 넘기기에서 움직이지 않고, 그때는 붙잡기를 못 씁니다. 도착하면 스탬프 +2', fare: 1, rounds: 3, stamps: 2 },
-  { id: 'local', n: '완행선', s: '라운드 4번, 이자 없음', d: '라운드 4번, 이자 없음, 운임 +10%', fare: 1.1, rounds: 4 }
+  { id: 'main', n: '본선', sp: '은하 본선', s: '', d: '특별한 규칙이 없습니다', fare: 1, rounds: 3 },
+  { id: 'coast', sym: MOON, k: ['MOON:w'], n: '해안선', sp: '달빛 항로', s: '초승달이 잦음', d: '초승달이 더 자주 나옵니다 (+7). 운임 +10%', fare: 1.1, rounds: 3 },
+  { id: 'mountain', dark: true, k: ['tunnel'], n: '산악선', sp: '운석 항로', s: '배수 +0.5, 터널이 잦음', d: '전체 배수 +0.5, 대신 터널이 더 자주 나옵니다 (+1.5)', fare: 1, rounds: 3 },
+  { id: 'express', n: '급행선', sp: '초광속 항로', s: '라운드 2번', d: '라운드 2번, 운임 -40%, 도착하면 스탬프 +3', fare: 0.6, rounds: 2, stamps: 3 },
+  { id: 'snow', n: '설원선', sp: '얼음 항로', s: '열 하나가 얼어붙음', d: '라운드마다 열 하나가 얼어 2·3번째 넘기기에서 움직이지 않고, 그때는 붙잡기를 못 씁니다. 도착하면 스탬프 +2', fare: 1, rounds: 3, stamps: 2 },
+  { id: 'local', n: '완행선', sp: '표류 항로', s: '라운드 4번, 이자 없음', d: '라운드 4번, 이자 없음, 운임 +10%', fare: 1.1, rounds: 4 }
 ];
 const ROUTE = Object.fromEntries(ROUTES.map(r => [r.id, r]));
+const routeName = (r, sec) => sec > 8 ? r.sp : r.n;
+// 종점 뒤: 9~16구간은 땅을 떠나 우주 끝까지 나아가고, 17~24구간은 거울 우주를 지나 거꾸로 돌아온다. 그다음은 다음 우주. 구역마다 규칙이 하나씩 붙는다
+const ZONES = [
+  { id: 'cloud', n: '구름 위', st: '구름마루', s: '넘기기 +1', d: '비구름 위로 올라갑니다. 라운드당 넘기기 +1', say: '비구름 위로 올라왔습니다. 여기부터는 우산이 필요 없습니다.', f: s => { s.flips += 1; } },
+  { id: 'orbit', n: '지구 궤도', st: '푸른테두리', s: '붙잡기 +2', d: '무중력이라 붙잡기 쉽습니다. 라운드당 붙잡기 +2', say: '창밖으로 지구가 보입니다. 두고 온 것이 있어도 이제는 못 돌아갑니다.', f: s => { s.holds += 2; } },
+  { id: 'moon', n: '달', st: '달맞이', s: '초승달 값 +12', d: '달이 코앞입니다. 초승달의 그림값 +12, 더 자주 나옴 (+8)', say: '달입니다. 토끼는 정말 있습니다. 표도 잘 삽니다.', f: s => { s.v[MOON] += 12; s.w[MOON] += 8; } },
+  { id: 'mars', n: '화성', st: '붉은모래', s: '메아리 칸 4%', d: '협곡에 소리가 되돌아옵니다. 칸마다 4% 확률로 메아리 칸(한 번 더 울림)', say: '화성입니다. 먼지가 많으니 창문은 꼭 닫아 두세요.', f: s => { s.cell.echo += 0.04; } },
+  { id: 'jupiter', n: '목성', st: '큰바람', s: '배수 +1.5, 넘기기 -1', d: '몸이 무거워집니다. 전체 배수 +1.5, 대신 라운드당 넘기기 -1', say: '목성입니다. 몸이 무거워지셔도 운임은 그대로 받습니다.', f: s => { s.bonus += 1.5; s.flips -= 1; } },
+  { id: 'saturn', n: '토성', st: '고리나루', s: '가로줄 배수 +2', d: '고리를 따라 달립니다. 가로로 이어진 줄의 배수 +2', say: '토성의 고리 위를 지납니다. 얼음이니 미끄러지지 마세요.', f: s => { s.add.h += 2; } },
+  { id: 'nebula', n: '성운', st: '별마당', s: '금빛 칸 6%', d: '별이 태어나는 곳입니다. 칸마다 6% 확률로 금빛 칸(점수 +100%)', say: '별이 태어나는 곳입니다. 조용히 지나가겠습니다.', f: s => { s.cell.gold += 0.06; } },
+  { id: 'edge', n: '우주 끝', st: '우주끝', s: '배수 +3, 터널이 잦음', d: '빛도 빠져나오지 못하는 곳입니다. 전체 배수 +3, 대신 터널이 더 자주 나옴 (+2)', say: '빛도 못 빠져나오는 곳을 지납니다. 열차는 빠져나갑니다. 아마도요.', f: s => { s.bonus += 3; s.tunnel += 2; } }
+];
+const MIRROR = { s: '거울 표시판', d: '거울 우주에서는 오른쪽 두 열이 왼쪽 두 열을 비춥니다', say: '창밖이 뒤집혔습니다. 놀라지 마세요. 뒤집힌 쪽이 저희일 수도 있습니다.' };
+const SPOTS = [...ZONES.map(z => ({ id: 'z_' + z.id, n: z.n, d: z.d, st: z.st, zone: z.id })), { id: 'z_back', n: '거울 우주', d: MIRROR.d, zone: 'nebula', back: true }], SPOT = Object.fromEntries(SPOTS.map(z => [z.id, z])); // 일지에 남는 가 본 곳
+// 몇 번째 우주의 어느 구역인지. back은 거울 우주(돌아오는 길), z가 -1이면 거꾸로 된 땅
+function placeOf(sec) { if (sec <= 8) return null; const k = (sec - 9) % 16, back = k > 7, z = back ? 14 - k : k; return { uni: Math.floor((sec - 9) / 16) + 1, back, z, zone: ZONES[z] || null }; }
 // 서로 힘을 키워 주는 짝. 가진 낱말(k)이 상대가 바라는 낱말(l)이거나, 같은 그림의 값·확률·금빛을 나눠 키우는 사이
 const ANY = id => ITEM[id] || COMP[id] || ROUTE[id];
 const roleOf = x => (x.k || []).filter(q => q.includes(':'));
@@ -256,6 +280,7 @@ const PASSES = [
   { id: 'group', n: '단체표', d: '손님 한 명을 태우고 출발, 대신 라운드당 넘기기 -1', how: '6번째 역에 도착하기', guest: true, flips: -1 },
   { id: 'echo', n: '메아리표', d: '칸마다 6% 확률로 메아리 칸(한 번 더 울림)이 된다, 대신 라운드당 넘기기 -1', how: '한 번에 10번 이상 울리기', echo: 0.06, flips: -1 },
   { id: 'risky', n: '위험 승차권', d: '전체 배수 +0.5, 대신 역마다 위험한 손님만 찾아온다', how: '한 판에 위험한 손님을 3명 태우기', bonus: 0.5, evil: true },
+  { id: 'galaxy', n: '은하 승차권', d: '우주 손님이 처음부터 찾아온다, 대신 운임 +20%', how: '종점을 지나 달맞이역에 도착하기', space: true, fare: 1.2 },
   { id: 'sleeper', n: '침대칸표', d: '구간마다 라운드 +1, 대신 라운드당 넘기기 -2, 운임 +40%', how: '종점에 도착하기', rounds: 1, flips: -2, fare: 1.4 }
 ];
 const PASS = Object.fromEntries(PASSES.map(p => [p.id, p]));
@@ -264,7 +289,7 @@ const PASS_WHEN = { // 역에 도착한 순간에 확인한다. o는 arrive()의
   stand: r => r.sec >= 3, student: (r, o) => o.skipped >= 2, oneway: r => r.sec >= 4 && r.held === 0,
   night: r => r.sec >= 6 && r.blackouts === 0, group: r => r.sec >= 6, sleeper: r => r.sec >= 8,
   dining: r => (r.ate || 0) >= 8, first: r => r.shelf.length >= 8, vary: r => r.shelf.filter(x => x.va).length >= 3, echo: r => (r.rings || 0) >= 10,
-  risky: r => Object.entries(r.comps).reduce((a, [k, n]) => a + (COMP[k].evil ? n : 0), 0) >= 3
+  galaxy: r => r.sec >= 11, risky: r => Object.entries(r.comps).reduce((a, [k, n]) => a + (COMP[k].evil ? n : 0), 0) >= 3
 };
 const passesEarned = (run, o) => PASSES.filter(p => PASS_WHEN[p.id] && PASS_WHEN[p.id](run, o)).map(p => p.id);
 const STATIONS = ['안개나루', '솔고개', '억새울', '물그림자', '긴다리', '눈섬', '새벽골'];
@@ -303,8 +328,8 @@ function openRun(run) {
 
 // 터널은 CONFIG.darkFrom 구간부터 나오고, 뒤로 갈수록 잦아진다. 그 전에는 터널이 있어야 쓸모 있는 것(dark)도 나오지 않는다.
 const darkFrom = run => passOf(run).darkFrom || CONFIG.darkFrom;
-const tunnelAt = (run, sec = run.sec) => sec < darkFrom(run) ? 0 : CONFIG.tunnelBase + CONFIG.tunnelStep * Math.max(0, sec - CONFIG.darkFrom);
-const inPlay = (run, x, sec = run.sec) => (!x.dark || sec >= darkFrom(run)) && (!x.from || sec >= x.from);
+const tunnelAt = (run, sec = run.sec) => sec < darkFrom(run) ? 0 : CONFIG.tunnelBase + CONFIG.tunnelStep * Math.max(0, Math.min(8, sec) - CONFIG.darkFrom) + CONFIG.tunnelSpace * Math.max(0, sec - 8);
+const inPlay = (run, x, sec = run.sec) => (!x.dark || sec >= darkFrom(run)) && (!x.from || sec >= x.from) && (!x.space || sec > 8 || !!passOf(run).space);
 
 // 지금 적용되는 모든 효과를 한곳에서 합친다. 더하기를 먼저, 곱하기를 나중에.
 function calc(run, route = run.route) {
@@ -332,6 +357,7 @@ function calc(run, route = run.route) {
   s.need = need; s.bigNeed = bigNeed;
   s.flips += [0, 1, 3][lv.food]; s.holds += [0, 1, 3][lv.tool]; s.bonus += [0, 0.5, 1.5][lv.junk]; const glow = CONFIG.lightSet === false ? 0 : [0, 3, 10][lv.light]; s.v[LAMP] += glow; s.v[MOON] += glow;
   if (route === 'coast') s.w[MOON] += 7; if (route === 'mountain') s.bonus += 0.5;
+  const at = run.phase === 'arrive' || run.phase === 'end' ? null : placeOf(run.sec); if (at) { if (at.zone) at.zone.f(s); if (at.back) s.mirror = true; } // 종점 뒤의 구역 규칙. 역에 서 있는 동안은 없다
   s.v[UMB] += run.umb; s.bonus += (run.perm && run.perm.mult) || 0;
   const b = run.buff, fx = run.phase === 'flip' && run.rd && run.rd.fx;
   if (b) { s.luck += b.luck; s.flips += b.flips; s.holds += b.holds; s.first *= b.first; s.bonus += b.bonus; s.limit += b.limit; s.cell.gold += b.gold; }
@@ -346,7 +372,7 @@ function calc(run, route = run.route) {
   return s;
 }
 
-const baseFare = (sec, run) => { const f = run && run.old ? CONFIG.oldFares : CONFIG.fares; return sec <= 8 ? f[sec - 1] : f[7] * Math.pow(CONFIG.endlessGrowth, sec - 8); };
+const baseFare = (sec, run) => { const f = run && run.old ? CONFIG.oldFares : CONFIG.fares; return sec <= 8 ? f[sec - 1] : f[7] * Math.pow(CONFIG.spaceGrowth, Math.min(8, sec - 8)) * Math.pow(CONFIG.mirrorGrowth, Math.max(0, sec - 16)); };
 const fareAt = (run, sec, route = 'main', cut = 0) =>
   Math.ceil(baseFare(sec, run) * CONFIG.difficulty[run.diff] * ROUTE[route].fare * (passOf(run).fare || 1) * (1 + 0.12 * (run.comps.timeman || 0) + run.shelf.reduce((a, x) => a + ((x.va && VARS[x.va] && VARS[x.va].fare) || 0), 0)) * (1 - cut) - 1e-9);
 const fareFor = (run, route = run.route) => fareAt(run, run.sec, route, run.fareCut);
@@ -532,7 +558,7 @@ function blackoutChance(run, hold = -1) {
 }
 const stopStamps = rd => rd.black ? 0 : Math.min(CONFIG.leftoverMax, Math.floor(rd.left / CONFIG.leftoverPerStamp));
 
-function interestOn(run, w, s = calc(run)) { // 지갑에 w가 있을 때 붙는 이자. 순환선에서는 운임의 30%까지
+function interestOn(run, w, s = calc(run)) { // 지갑에 w가 있을 때 붙는 이자. 종점 뒤로는 운임의 30%까지
   const n = Math.floor(w * s.interest + 1e-9), cap = run.sec > 8 ? Math.floor(fareFor(run) * CONFIG.loopInterestCap) : Infinity;
   return n > cap ? { n: cap, capped: true } : { n };
 }
@@ -568,16 +594,19 @@ function arrive(run) { // 운임을 내고 역에 도착. 모자라면 게임 �
   o.station = CONFIG.stampPerStation; o.skip = skipped * CONFIG.stampPerSkippedRound; o.route = ROUTE[run.route].stamps || 0; o.walnut = s.walnut; o.coupon = run.coupon || 0;
   run.stamps += o.station + o.skip + o.route + o.walnut + o.coupon; run.coupon = 0; run.less = 0;
   run.fareCut = 0; run.last = o;
-  if (run.sec === 8) { run.phase = 'end'; run.offer = []; }
+  if (run.sec % 8 === 0) { run.phase = 'end'; run.offer = []; } // 종점, 우주 끝, 거꾸로 된 종점…
   else { run.phase = 'arrive'; run.calls = 0; run.offer = rollComps(run); }
   return o;
 }
-function continueLoop(run) { // 엔딩 뒤 순환선: 8번째 역에서도 손님을 태우고 이어 간다
+function continueLoop(run) { // 종점에 내리지 않고 더 간다. 그 역에서도 손님을 태운다
   run.phase = 'arrive'; run.calls = 0; run.offer = rollComps(run);
 }
 // 역에서 고를 손님 셋. 정전을 겪고 온 역에서는 위험한 손님만 기다리고 있다
 const evilHere = run => !!run.evil || (!!passOf(run).evil && !run.calls); // 위험 승차권은 부르기 전까지 늘 위험한 손님
-const rollComps = (run, seen = []) => pickSome(run, COMPS.filter(c => !!c.evil === evilHere(run) && !seen.includes(c.id) && (!c.ok || c.ok(run)) && inPlay(run, c, run.phase === 'guest' ? run.sec : run.sec + 1)).map(c => c.id), 3);
+function rollComps(run, seen = []) {
+  const all = COMPS.filter(c => !!c.evil === evilHere(run) && !seen.includes(c.id) && (!c.ok || c.ok(run)) && inPlay(run, c, run.phase === 'guest' ? run.sec : run.sec + 1)), out = pickSome(run, all.map(c => c.id), 3);
+  const far = all.filter(c => c.space); if (far.length && !out.some(id => COMP[id].space)) out[rint(run, out.length)] = far[rint(run, far.length)].id; return out; // 우주에서는 셋 가운데 한 명은 우주 손님
+}
 const callCost = run => Math.ceil(run.sec / CONFIG.callStep) + (run.calls || 0);
 function callComps(run) { // 다른 손님 부르기. 방금 본 셋은 빼고 새로 온다. 위험한 손님 대신 보통 손님이 온다
   const n = callCost(run); if (run.stamps < n) return false;
@@ -629,7 +658,7 @@ function buy(run, id) {
 const snackPrice = run => passOf(run).snack || SNACK[run.snack].p; // 식당차표가 있으면 모두 1개
 const snackBlock = run => !run.snack ? 'sold' : run.stamps < snackPrice(run) ? 'stamps' : '';
 function eatSnack(run) { // 간식은 그 자리에서 먹는다. 돌려주는 글은 화면에 보여 줄 결과
-  if (snackBlock(run)) return null; const q = SNACK[run.snack]; run.stamps -= snackPrice(run); run.snack = null; run.ate = (run.ate || 0) + 1; return q.use(run) || q.say || q.d;
+  if (snackBlock(run)) return null; const q = SNACK[run.snack]; run.stamps -= snackPrice(run); run.snack = null; run.ate = (run.ate || 0) + 1; if (run.comps.rabbit) permOf(run).mult += 0.15 * run.comps.rabbit; return q.use(run) || q.say || q.d;
 }
 const sellPrice = it => Math.floor(ITEM[it.id].p * it.lv / 2);
 const sold = run => { const m = calc(run).scale; if (m) permOf(run).mult += m; }; // 고물 저울

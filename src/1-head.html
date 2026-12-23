@@ -22,7 +22,7 @@
 html,body{height:100%}
 .rig,.acts,.rack,.win,.trip,.fare{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{margin:0;color:var(--cream);font:16px/1.5 var(--sans);word-break:keep-all;overflow-x:clip;-webkit-text-size-adjust:100%;
-  background:linear-gradient(var(--night),#0C1626 62%,#0A1220) fixed}
+  background:#0C1626 linear-gradient(var(--night),#0C1626 62%,#0A1220) fixed}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:disabled{cursor:default}
@@ -64,6 +64,25 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .trip li.now::after{border-color:var(--cream)}
 .trip li.last::after{border-radius:4px}
 .trip li.dk{background:#05080E;box-shadow:0 0 0 1px #3D5478} /* 터널이 있는 구간 */
+/* 종점 뒤: 역마다 작은 행성이 달린다 */
+.sky .trip li{background:radial-gradient(circle,#6C7FA6 1.1px,transparent 1.7px) 0 50%/9px 6px repeat-x;box-shadow:none}
+.sky .trip li::before{top:2px;bottom:2px}
+.sky .trip li::after{width:19px;height:19px;right:-9.5px;top:-6.500px;border:2px solid #4A628C;border-radius:50%;background:var(--pl,var(--night))}
+.sky .trip li:not(.done):not(.now)::after{filter:saturate(.6) brightness(.6)}
+.sky .trip li.now::after{border-color:var(--cream)}.sky .trip li.done::after{border-color:var(--amber)}
+/* 거울 우주: 노선도와 행선지판도 뒤집힌다 */
+.back .trip ol,.back .dest i{transform:scaleX(-1)}
+/* 창밖을 크게 펼쳐 보여 주는 동안 */
+.card{display:none;opacity:0;transition:opacity .6s;text-align:center;text-wrap:balance}.card.on{opacity:1}
+.card h2{margin:2px 0 6px;font-size:38px;line-height:1.15}.card p{color:var(--dim)}.card .n{color:var(--amber);font-size:17px}
+[data-mode=ride] .card{display:block}[data-mode=ride] :is(.cabin,.rack,.fare,.pil,#routeText){display:none}
+[data-mode=ride] .win{height:min(58vh,560px)!important;height:min(58dvh,560px)!important;animation:ride .45s ease-out}[data-mode=ride] .trip{display:flex!important;margin:6px 0 10px!important}[data-mode=ride] .trip ol{max-width:720px;margin:0 auto}
+[data-mode=ride]{cursor:pointer}
+@media (max-height:540px){[data-mode=ride] .win{height:50vh!important;height:50dvh!important}.card h2{font-size:27px;margin:0 0 3px}.card p{font-size:14px;line-height:1.35}}
+@keyframes ride{from{opacity:0;transform:scale(.985)}}
+body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:0;transition:opacity 2.500s;background:radial-gradient(circle,#C9D6F4 .8px,transparent 1.300px) 20px 30px/190px 170px,radial-gradient(circle,#8FA3CF .8px,transparent 1.300px) 90px 110px/230px 210px,radial-gradient(circle,#FFE2A8 1px,transparent 1.600px) 160px 60px/370px 330px,linear-gradient(#0B1024,#0A0C1E 55%,#0D0A1C)}
+body.space::before{opacity:1}
+@media (max-width:979px){body::before{background:linear-gradient(#0B1024,#0A0C1E 55%,#0D0A1C)}} /* 좁은 화면에서는 별이 글자 사이에 끼어 점처럼 보인다 */
 .trip p{flex:0 1 auto;font-size:14px;line-height:1.35;color:var(--dim)}
 .trip b{color:var(--cream);font-size:15px;margin-right:4px}
 .fare{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:center}
@@ -87,8 +106,8 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .center{display:grid}
 .play,.sheet{grid-area:1/1}
 .play{display:flex;flex-direction:column;gap:13px;width:100%;max-width:var(--play,none);margin:0 auto}
-.rig{position:relative;width:var(--rig,auto);max-width:100%;align-self:center;padding:0 10px 10px;border-radius:16px;background:linear-gradient(#4C5A6F,#303C4E 30%,#252F3E);box-shadow:inset 0 1px 0 #8594AC,inset 0 0 0 1px #56657D,0 8px 0 -2px #070C15}
-.meter{display:flex;align-items:center;gap:14px;height:54px;padding:3px 4px 0}
+.rig{position:relative;display:grid;grid-template-columns:auto auto;justify-content:center;align-content:start;column-gap:8px;width:var(--rig,auto);max-width:100%;align-self:center;padding:0 10px 10px;border-radius:16px;background:linear-gradient(#4C5A6F,#303C4E 30%,#252F3E);box-shadow:inset 0 1px 0 #8594AC,inset 0 0 0 1px #56657D,0 8px 0 -2px #070C15}
+.meter{grid-column:1/-1;display:flex;align-items:center;gap:14px;height:54px;padding:3px 4px 0}
 .meter div{flex:none;min-width:84px}
 .meter span{display:block;font-size:13px;line-height:1.2;color:#D5DDE8;white-space:nowrap}
 .meter b{display:inline-block;font-size:27px;line-height:1.05;color:var(--amber)}
@@ -96,8 +115,8 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .meter p b{font:700 14px/1.35 var(--sans);color:var(--cream)}
 .meter b.pop{animation:pop .22s}
 @keyframes pop{40%{transform:scale(1.28)}}
-.rig canvas{display:block;margin:0 auto;border-radius:9px;background:#07090D;touch-action:manipulation}
-.holds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:7px auto 0}
+.rig canvas{grid-area:2/1;display:block;margin:0 auto;border-radius:9px;background:#07090D;touch-action:manipulation}
+.holds{grid-area:3/1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:7px auto 0}
 .holds button{height:44px;padding:0;border:0;border-radius:5px 5px 11px 11px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:15px;background:#1A2332;color:var(--cream);box-shadow:inset 0 0 0 1px #465670}
 .holds svg{width:22px;height:22px}
 .holds span{font-size:14px;color:var(--dim)}.holds [aria-pressed=true] span{color:inherit}
@@ -105,6 +124,27 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 .holds button[aria-pressed=true]{background:var(--amber);color:#21180A;box-shadow:none;font-weight:700}
 .holds button.good{box-shadow:inset 0 5px 0 var(--amber),inset 0 0 0 1px #465670}.holds button.good[aria-pressed=true]{box-shadow:none}
 .holds button.ice{background:#A9CBE4;color:#13263B;box-shadow:none}.holds .ice span{color:inherit}
+.rig.lefty{grid-template-columns:auto auto}.rig.lefty canvas{grid-column:2}.rig.lefty .holds{grid-column:2}.rig.lefty .lever{grid-column:1}
+/* 레버: 끌어내리면 표시판이 돈다. 손잡이 자리와 크기는 5-ui.js의 Lever가 정한다 */
+.lever{grid-area:2/2/4/3;position:relative;width:78px;display:flex;flex-direction:column;border-radius:11px;background:linear-gradient(90deg,#141C28,#2C394B 24%,#263243 72%,#121A25);box-shadow:inset 0 0 0 1px #56657D,inset 0 3px 7px rgba(0,0,0,.45);touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent}
+.lever.held{cursor:grabbing}
+.lv-n{flex:none;padding:8px 0 5px;text-align:center;font-size:13px;line-height:1.1;color:#D5DDE8;border-bottom:1px solid #46566E}
+.lv-n b{display:block;font-size:24px;line-height:1;color:var(--cream)}
+.lv-well{flex:1;position:relative;min-height:0}
+.lv-well i{position:absolute;left:50%;top:50%}
+.lv-slot{width:14px;height:calc(var(--s,120px) + 22px);margin-left:-7px;transform:translateY(-50%);border-radius:7px;background:#060A10;box-shadow:inset 0 0 0 1px #3B4A61,inset 0 4px 8px #000}
+.lv-slot::before,.lv-slot::after{content:"";position:absolute;top:11px;bottom:11px;width:8px;background:repeating-linear-gradient(#8391A8 0 2px,transparent 2px calc(20% - .4px))}
+.lv-slot::before{right:18px}.lv-slot::after{left:18px}
+.lv-hub{width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#8E9DB4,#4C5A70 45%,#1C2532 78%);box-shadow:0 0 0 2px #101722}
+.lv-rod{width:12px;height:50px;margin-left:-6px;transform-origin:50% 0;background:linear-gradient(90deg,#56647A,#E3E9F1 36%,#93A2B8 62%,#445167)}
+.lv-knob{width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 34% 27%,#FFF1D6 0 7%,#F9BE67 22%,#E8932F 58%,#A35A12 92%);box-shadow:0 6px 10px rgba(0,0,0,.6),inset 0 -4px 7px rgba(90,40,0,.45)}
+.lever.heavy .lv-knob{background:radial-gradient(circle at 34% 27%,#FFE3DA 0 7%,#F28A6E 22%,#D9482E 58%,#8A2413 92%)}
+.lever.off{filter:grayscale(.8);opacity:.6}
+.lv-tip{display:none;width:0;height:0;margin:0 0 0 -9px;border:9px solid transparent;border-top:12px solid var(--cream);border-bottom:0}
+.lever.tip .lv-tip{display:block;animation:tip 1.300s ease-in infinite}.lever.tip.still .lv-tip{animation:none;transform:translateY(18px)}
+@keyframes tip{0%{transform:translateY(-14px);opacity:0}35%{opacity:1}100%{transform:translateY(calc(var(--s,120px)/2 + 4px));opacity:0}}
+.rig.thud{animation:thud .17s}
+@keyframes thud{35%{transform:translateY(4px)}70%{transform:translateY(-1px)}}
 .rig.shake{animation:shake .38s}
 @keyframes shake{20%{transform:translate(4px,-3px)}45%{transform:translate(-4px,3px)}70%{transform:translate(3px,2px)}}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(136px,auto);gap:10px;align-items:center}
@@ -232,10 +272,10 @@ svg{display:block}svg path{stroke-linecap:round;stroke-linejoin:round}
 /* ===== 시작, 엔딩, 게임 오버: 표시판 아래에 붙는다 ===== */
 [data-mode=over] .play{visibility:hidden}
 [data-mode=play] .sheet{display:none}
-[data-phase=station] .acts{visibility:hidden}
+[data-phase=station] .acts{visibility:hidden}[data-phase=station] .lever{opacity:.55;pointer-events:none}
 [data-mode=under] .center{display:flex;flex-direction:column;gap:14px;max-width:560px;width:100%;margin:0 auto}
 [data-mode=under] .cabin{display:block;padding-bottom:16px}
-[data-mode=under] :is(.plate,.holds,.acts,.meter){display:none}
+[data-mode=under] :is(.plate,.holds,.acts,.meter,.lever){display:none}
 [data-mode=under] .rig{padding-top:10px;width:fit-content;margin:0 auto}
 [data-phase=title] :is(.trip,.fare,.rack,.dest),:is([data-phase=end],[data-phase=over]) :is(.fare,.rack){display:none}
 .ask{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px 16px;align-items:end}
@@ -332,12 +372,13 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
 .big{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
 .big .pic{border-radius:12px;background:#24364F;padding:8px}.big svg{width:80px;height:80px}
 .cellnote{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;font-size:15px;line-height:1.35;color:var(--dim)}.cellnote svg{width:34px;height:34px}.cellnote b{color:var(--cream)}
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.tabs button{min-height:48px;padding:4px 2px;border:0;border-radius:9px;background:#14223A;color:var(--dim);font-size:14px;line-height:1.2}.tabs small{display:block;font-size:13px}.tabs [aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.tabs button{min-height:48px;padding:4px 2px;border:0;border-radius:9px;background:#14223A;color:var(--dim);font-size:14px;line-height:1.2}.tabs small{display:block;font-size:13px}.tabs [aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
 .jr{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:6px}
 .jr button{display:block;width:100%;padding:0;border:0;border-radius:9px;background:none;font-size:13px;line-height:1.25;color:#D5DDE8}
 .jr li{text-align:center;font-size:13px;line-height:1.25;color:var(--dim)}
 .jr .pic{display:grid;place-items:center;height:64px;margin-bottom:4px;border-radius:9px;background:#14223A;font-size:22px}
 .jr svg{width:54px;height:54px;border-radius:8px}
+.jr canvas{display:block;width:100%;height:64px;margin-bottom:4px;border-radius:9px}.view{display:block;width:100%;height:150px;border-radius:10px}.sheet .zr{color:var(--amber);font-weight:700}.zr .brief{display:none}
 .jr .p{background:#F6D9A0;overflow:hidden}.jr .p svg{width:64px;height:64px}
 .db table{width:100%;border-collapse:collapse;font-size:14px}
 .db td,.db th{padding:5px 6px;border-bottom:1px solid #2C4163;text-align:right;font-weight:500}
@@ -364,6 +405,7 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
 /* ===== 넓은 화면 / 휴대폰 ===== */
 @media (min-width:980px){
   .cabin{grid-template-columns:232px minmax(0,1fr) 232px;gap:20px}
+  .lever{width:88px}.lv-n b{font-size:28px}.lv-knob{width:58px;height:58px;margin:-29px 0 0 -29px}.lv-rod{width:15px;margin-left:-7.5px}.lv-slot{width:18px;margin-left:-9px}.lv-slot::before{right:24px}.lv-slot::after{left:24px}.lv-hub{width:38px;height:38px;margin:-19px 0 0 -19px}
   .rack{grid-template-columns:232px minmax(0,1fr);gap:20px}
   .plate{padding:14px 16px 16px}
   .plate .sym tbody th span{display:inline}
@@ -398,7 +440,7 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
   .slot{min-height:52px;padding:4px 0 5px}.slot .pic{padding:3px}.slot .pic>svg{width:36px;height:36px}
   .slot em{left:auto;right:0;padding:0 4px}.slots.many em[data-n="1"]{display:none}
   .deep[data-mode=play] .trip{display:none}.deep[data-mode=play] .win{height:78px}.deep[data-mode=play] .say{top:3px;bottom:auto;left:3px;right:52px;max-width:none}
-  .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button{min-height:44px}
+  .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tabs button{min-height:44px}
   .slot u{min-width:18px;height:18px;line-height:18px}
   .tag.snack{padding:4px 9px}.tag.snack .pic{padding:3px}.tag.snack .pic svg{width:34px;height:34px}.tag.snack .btn{min-height:44px}.tag.snack h3 small{display:none}
   .slots.many em{font-size:0}.slots.many em::before{content:"★" attr(data-n);font-size:13px;letter-spacing:0}
@@ -410,6 +452,8 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
   .tag h3 i{display:none}
   .tight .win{height:66px}.tight .say{top:2px;bottom:auto;left:3px;right:52px;max-width:none;min-height:0;padding-block:2px}.tight .say p{font-size:13px;line-height:1.24}.tight{gap:5px!important}
   .tight .tag{padding-block:5px}.tight .picks{gap:5px}.tight .sheet{gap:6px}.tight .rider{padding-block:5px}.tight .rider svg{height:62px}.tight .rider q,.tight[data-phase=cart] .lead{display:none}.tight .sheet h2{font-size:20px}
+  .tight .ticket{grid-template-columns:minmax(0,26%) minmax(0,1fr)}.tight .ticket canvas{min-height:74px}.tight .ticket div{padding:7px 10px 7px 13px}.tight .ticket h3{font-size:19px}.tight .ticket p{font-size:14px;line-height:1.32;margin-top:2px}.tight .ticket .n{margin-top:4px}.tight .ticket .n b{font-size:18px}.tight .sheet .lead{font-size:14px;line-height:1.36;margin-top:1px}
+  .tightest .zr .full{display:none}.tightest .zr .brief{display:inline}
   .tight .slip{padding:9px 16px 19px}.tight .slip h2{margin-bottom:3px}.tight .slip dl div{padding:1px 0}.tight .slip .tot{margin-top:3px;padding-top:5px}.tight .slip .tot dd{font-size:24px}
   .tightest[data-phase=cart] .sheet header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tighter .trip{display:none}.tighter .rider svg{height:54px}.tighter .rider{padding-block:3px}.tighter .tag p,.tighter .tag .pre{line-height:1.28;margin-top:1px}.tighter .tag:not(.snack){padding-left:25px}.tighter .tag::before{left:7px;width:11px;height:11px;margin-top:-6px;box-shadow:0 0 0 2px #BFA877}.tighter .tag p{font-size:14px}.tighter .tag .pre{font-size:13px}.tighter .sheet footer .btn{min-height:46px}
 }
@@ -452,6 +496,10 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
   :is([data-phase=over],[data-phase=end]) .slip .last{margin-top:5px}:is([data-phase=over],[data-phase=end]) .slip .last svg{width:38px;height:38px}[data-mode=under] .center{gap:9px}
 }
 /* 휴대폰을 눕혔을 때: 표시판 옆에 버튼을 둔다 */
+@media (min-width:680px) and (max-width:979px) and (min-height:780px){ /* 세워 든 태블릿: 가운데 칸이 좁으니 게이지를 버튼 위로 올린다 */
+  .acts{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}.acts .btn{min-height:64px}.acts.has{grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr)}
+  .gauge{grid-column:1/-1;display:flex;align-items:center;gap:12px}.gauge p{flex:1;text-align:right}.pips,.dbar{margin:0}
+}
 @media (max-height:540px) and (min-width:560px){
   #app{padding-top:6px;gap:6px}
   .win{height:58px;border-width:4px;border-radius:13px}
@@ -487,6 +535,7 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
     <button class="ico" id="bSet" type="button" data-act="set" aria-label="설정"></button>
   </header>
   <section class="trip" aria-label="노선도"><ol id="line"></ol><p id="routeText"></p></section>
+  <section class="card" id="card" role="status"></section>
   <section class="fare" id="fare" aria-label="운임과 토큰">
     <p class="price"><span id="oWhat">운임</span><b class="n" id="oFare">0</b></p>
     <div class="track" id="track"><i class="w"></i><i class="h"></i><i class="x"></i><i class="f"></i></div>
@@ -500,6 +549,7 @@ dialog::backdrop{background:rgba(5,9,16,.72)}
           <div class="meter"><div><span id="mLabel">이번 넘기기</span><b class="n" id="mVal">0</b></div><p id="log" role="status"></p></div>
           <canvas id="board" role="img" aria-label="표시판"></canvas>
           <div class="holds" id="holds" role="group" aria-label="붙잡을 열 고르기"></div>
+          <div class="lever" id="lever" aria-hidden="true"><p class="lv-n"><b class="n" id="lvN">7</b>남음</p><div class="lv-well"><i class="lv-slot"></i><i class="lv-hub"></i><i class="lv-rod"></i><i class="lv-knob"></i><i class="lv-tip"></i></div></div>
         </div>
         <div class="acts" id="acts">
           <div class="gauge" id="gauge"></div>
