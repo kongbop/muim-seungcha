@@ -18,7 +18,8 @@
 - `index.html`: 게임 전체. 외부 파일을 쓰지 않는다.
 - `sw.js`: 오프라인 지원. 게임 화면이 통째로 들어 있다.
 - `manifest.webmanifest`, `icons/`: 홈 화면 설치용 이름과 아이콘
-- `src/`, `build.js`: 원본 코드와 묶는 도구
+- `src/`, `build.js`: 원본 코드와 묶는 도구. 간판 글씨는 `src/0-top.html`에 들어 있다.
+- `licenses/DoHyeon-OFL.txt`: 간판 글씨로 쓴 도현체의 사용 허가서(SIL Open Font License 1.1). 한글과 기본 기호만 골라 담고 쉼표 모양과 숫자 폭을 고쳐 넣었다.
 
 게임을 고칠 때는 `index.html`을 직접 고치지 말고 `src/`를 고친 뒤 `node build.js`를 돌린다. `index.html`과 `sw.js`가 함께 새로 만들어진다.
 

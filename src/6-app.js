@@ -36,7 +36,7 @@ if (Off.st === 'wait') {
 }
 
 /* 노치와 홈 막대를 뺀 실제 높이. ‘세로가 짧은 휴대폰’ 배치도 이 높이로 고른다 */
-const shortPhone = [...document.styleSheets[0].cssRules].find(r => r.media && /max-width:\s*679px.*max-height:\s*770px/.test(r.media.mediaText));
+const shortPhone = [...document.styleSheets].flatMap(s => [...s.cssRules]).find(r => r.media && /max-width:\s*679px.*max-height:\s*770px/.test(r.media.mediaText));
 let cutY = 0;
 function inner() {
   const c = getComputedStyle(document.body), y = parseFloat(c.paddingTop) + parseFloat(c.paddingBottom);

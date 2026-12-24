@@ -197,7 +197,7 @@ const valueAt = (id, lv) => ITEM[id].v[Math.min(lv, ITEM[id].v.length) - 1];
 // 변종: 카트에 가끔 섞여 나온다. 같은 수하물에 효과가 하나 더 붙는다. w는 나오는 비율, k는 그 수하물의 숫자를 몇 배로 하는지
 const VARS = {
   gold: { n: '황금', w: 28, d: '전체 배수 +0.2', f: s => { s.bonus += 0.2; } },
-  lucky: { n: '행운', w: 24, d: '행운 +1', f: s => { s.luck += 1; } },
+  lucky: { n: '복덩이', w: 24, d: '행운 +1', f: s => { s.luck += 1; } },
   inked: { n: '도장', w: 16, s: '역마다 스탬프 +1', d: '역에 도착할 때 스탬프 +1', f: s => { s.walnut += 1; } },
   quick: { n: '재빠름', w: 13, d: '라운드당 넘기기 +1', f: s => { s.flips += 1; } },
   sticky: { n: '끈끈함', w: 11, d: '라운드당 붙잡기 +1', f: s => { s.holds += 1; } },
